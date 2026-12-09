@@ -637,13 +637,17 @@ const make = Effect.gen(function* () {
       Stream.unwrap(
         Effect.gen(function* () {
           const run = yield* readRun(runId);
+          const isTerminal = (status: TeamRunSnapshot["status"]) => status === "completed";
+          if (isTerminal(run.status)) {
+            return Stream.succeed(run);
+          }
           const subscription = yield* PubSub.subscribe(updates);
           return Stream.concat(
             Stream.succeed(run),
             Stream.fromSubscription(subscription).pipe(
               Stream.filter((item) => item.runId === runId),
             ),
-          );
+          ).pipe(Stream.takeUntil((item) => isTerminal(item.status)));
         }).pipe(lock.withPermit),
       ),
   });

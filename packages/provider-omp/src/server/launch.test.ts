@@ -83,6 +83,7 @@ describe("OMP launch configuration", () => {
       "--approval-mode=yolo",
       "--auto-approve",
       "--yolo",
+      "--api-key=secret-token",
       "--mode=acp",
       "--cwd=C:/somewhere",
       "--no-ui",

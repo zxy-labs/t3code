@@ -218,10 +218,13 @@ async function readEventStream(
     if (isTerminalTeamRun(decoded.value.status)) terminal = true;
     handlers.onSnapshot(decoded.value);
   };
-  while (!signal.aborted) {
+  while (!signal.aborted && !terminal) {
     const chunk = await reader.read();
     if (chunk.done) break;
     buffer = consumeSse(buffer + decoder.decode(chunk.value, { stream: true }), emit);
+  }
+  if (terminal) {
+    void reader.cancel().catch(() => {});
   }
   buffer += decoder.decode();
   if (buffer.trim().length > 0) consumeSse(`${buffer}\n\n`, emit);

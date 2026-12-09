@@ -167,9 +167,11 @@ function resolveOptionalPromptModelSelection(
   settings: ServerSettings,
   selection: ModelSelection | null,
   providers: ReadonlyArray<ServerProvider> | undefined,
+  projectId: ProjectId | null = null,
 ): ModelSelection {
   return selection &&
     isModelSelectionProviderEnabled(settings, selection) &&
+    resolveProjectProviderInstanceEnabled(settings, projectId, selection.instanceId) &&
     isTextGenerationTargetUsable(settings, providers, selection.instanceId)
     ? selection
     : settings.textGenerationModelSelection;
@@ -179,11 +181,13 @@ function resolveOptionalPromptModelSelection(
 export function resolvePromptOptimizationModelSelection(
   settings: ServerSettings,
   providers?: ReadonlyArray<ServerProvider>,
+  projectId: ProjectId | null = null,
 ): ModelSelection {
   return resolveOptionalPromptModelSelection(
     settings,
     settings.promptOptimizationModelSelection,
     providers,
+    projectId,
   );
 }
 
@@ -191,11 +195,13 @@ export function resolvePromptOptimizationModelSelection(
 export function resolvePromptPredictionModelSelection(
   settings: ServerSettings,
   providers?: ReadonlyArray<ServerProvider>,
+  projectId: ProjectId | null = null,
 ): ModelSelection {
   return resolveOptionalPromptModelSelection(
     settings,
     settings.promptPredictionModelSelection,
     providers,
+    projectId,
   );
 }
 

@@ -111,6 +111,7 @@ export const make = Effect.gen(function* () {
     select: (
       settings: ContractServerSettings,
       providers: ReadonlyArray<ServerProvider>,
+      projectId: ProjectId | null,
     ) => ModelSelection,
   ) =>
     registry.listInstances.pipe(
@@ -120,7 +121,7 @@ export const make = Effect.gen(function* () {
       Effect.map((snapshots) => {
         const resolved =
           projectId == null ? settings : resolveProjectSettings(settings, projectId).settings;
-        return select(resolved, snapshots);
+        return select(resolved, snapshots, projectId ?? null);
       }),
     );
   const generate = Effect.fn("TextGeneration.generate")(function* <A>(
@@ -150,7 +151,15 @@ export const make = Effect.gen(function* () {
     );
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const selected = snapshots.find((provider) => provider.instanceId === selection.instanceId);
-    const selectedDisabled = selected?.enabled === false;
+    const projectDisabled =
+      projectId != null &&
+      !(yield* serverSettings.getSettings.pipe(
+        Effect.map((current) =>
+          resolveProjectProviderInstanceEnabled(current, projectId, selection.instanceId),
+        ),
+        Effect.orElseSucceed(() => true),
+      ));
+    const selectedDisabled = selected?.enabled === false || projectDisabled;
     // Only a failed probe counts: a pending one is also not installed yet.
     const unusable =
       textGeneratorCannotRun ||
@@ -205,7 +214,7 @@ export const make = Effect.gen(function* () {
           "Review guides need a coding agent that can read the checkout. None is ready. Pick Codex or Claude as the review guide model in Settings → Source control & issues.",
       });
     }
-    if (selectedDisabled && selection.instanceId === selected.instanceId) {
+    if (selectedDisabled && selection.instanceId === textGeneratorId) {
       return yield* new TextGenerationError({
         operation,
         detail:
@@ -287,6 +296,12 @@ export const make = Effect.gen(function* () {
       );
     }),
     optimizePrompt: Effect.fn("TextGeneration.optimizePrompt")(function* (input) {
+      if (input.draft.length > 12_000) {
+        return yield* new TextGenerationError({
+          operation: "optimizePrompt",
+          detail: "Draft exceeds the 12,000 character limit for prompt optimization.",
+        });
+      }
       const modelSelection =
         input.modelSelection ??
         (yield* promptModelFromSettings(

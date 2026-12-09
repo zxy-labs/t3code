@@ -82,7 +82,8 @@ export async function loadFrameDocument(
       }
     } else if (url) {
       const r = await resource(url);
-      script.src = dataUrl("text/javascript", r.data);
+      script.removeAttribute("src");
+      script.textContent = text(r.data).replaceAll("</script", "<\\/script");
     }
   }
   while (pending.size) {
@@ -106,7 +107,9 @@ export async function loadFrameDocument(
     const url = local(link.getAttribute("href") ?? "", target);
     if (url) {
       const r = await resource(url);
-      link.href = `data:text/css;charset=utf-8,${encodeURIComponent(await rewriteCss(text(r.data), url))}`;
+      const style = doc.createElement("style");
+      style.textContent = (await rewriteCss(text(r.data), url)).replaceAll("</style", "<\\/style");
+      link.replaceWith(style);
     }
   }
   for (const el of doc.querySelectorAll("img[src], source[src], video[poster]")) {

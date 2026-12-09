@@ -57,8 +57,7 @@ it.layer(NodeServices.layer)("OMP passive health check", (it) => {
         const settings = decode({
           enabled: true,
           binaryPath: "omp",
-          launchArgs:
-            "--profile=work --hook=live.ts --extension=plugin.ts --api-key=placeholder --prewalk",
+          launchArgs: "--profile=work --hook=live.ts --extension=plugin.ts --prewalk",
         });
         const snapshot = yield* checkOmpProviderStatus(settings, {}, ".").pipe(
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),

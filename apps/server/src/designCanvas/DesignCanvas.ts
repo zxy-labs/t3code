@@ -1,5 +1,5 @@
 import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
-import { fetch } from "undici";
+import { loadUndici } from "../outboundHttp.ts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -35,13 +35,24 @@ export function loopbackUrl(raw: string, servedPort?: number) {
 const bad = (message: string) => new EnvironmentHttpBadRequestError({ message });
 const isBadRequest = Schema.is(EnvironmentHttpBadRequestError);
 const maxBytes = 8 * 1024 * 1024;
+let directLoopbackDispatcher: ReturnType<typeof makeDirectLoopbackDispatcher> | undefined;
+function makeDirectLoopbackDispatcher() {
+  const undici = loadUndici();
+  return {
+    fetch: undici.fetch,
+    dispatcher: new undici.Agent({ allowH2: false }),
+  };
+}
 async function load(target: URL, signal: AbortSignal) {
   const abort = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
+  const { fetch: undiciFetch, dispatcher } = (directLoopbackDispatcher ??=
+    makeDirectLoopbackDispatcher());
   const address = new URL(target);
   const hosts = address.hostname === "localhost" ? ["127.0.0.1", "[::1]"] : [address.hostname];
   for (const host of hosts) {
     address.hostname = host;
-    const response = await fetch(address.href, {
+    const response = await undiciFetch(address.href, {
+      dispatcher,
       headers: { host: target.host },
       redirect: "manual",
       signal: abort,
@@ -154,6 +165,11 @@ const make = Effect.gen(function* () {
           const { editJsx } = yield* Effect.promise(() => import("./sourceEdit.ts"));
           const result = editJsx(current.contents, input);
           if (!result.applied) return decline(result.summary);
+          const latest = yield* files.readFile(location);
+          if (latest.truncated || latest.readOnly || latest.contents !== current.contents)
+            return decline(
+              "The file changed while applying this edit. Reload the frame or send the selection to the agent.",
+            );
           yield* files.writeFile({ ...location, contents: result.contents });
           return { applied: true, filePath: location.relativePath, summary: result.summary };
         }),

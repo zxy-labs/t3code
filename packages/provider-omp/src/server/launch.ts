@@ -29,7 +29,6 @@ const VALUE_FLAGS = new Set([
   "--profile",
   "--provider",
   "--model",
-  "--api-key",
   "--append-system-prompt",
   "--system-prompt",
   "--system-prompt-template",
