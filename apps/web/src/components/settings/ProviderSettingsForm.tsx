@@ -107,6 +107,18 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   ["CODEX_HOME path", msg("CODEX_HOME path")],
   ["Shadow home path", msg("Shadow home path")],
   ["Launch arguments", msg("Launch arguments")],
+  ["Model preset", msg("Model preset")],
+  ["Smol model", msg("Smol model")],
+  ["Slow model", msg("Slow model")],
+  ["Plan model", msg("Plan model")],
+  [
+    "Switch to the fast model at the first edit after planning.",
+    msg("Switch to the fast model at the first edit after planning."),
+  ],
+  [
+    "Start in native plan mode and automatically accept the plan before implementation.",
+    msg("Start in native plan mode and automatically accept the plan before implementation."),
+  ],
   ["CLAUDE_CONFIG_DIR path", msg("CLAUDE_CONFIG_DIR path")],
   ["Auto-compact after", msg("Auto-compact after")],
   ["Compact idle threads", msg("Compact idle threads")],
