@@ -23212,5 +23212,21 @@
   "b35f3e01cce70c76": "Restablecer",
   "54e414ca1af06e0c": "Aplicar al código fuente",
   "fe84ec9b0299a2e9": "Enviar al agente",
-  "82e439acab50ae9b": "No hay una ubicación en el código fuente. Envía esta selección al agente para editarla."
+  "82e439acab50ae9b": "No hay una ubicación en el código fuente. Envía esta selección al agente para editarla.",
+  "a03f800153bf9de6": "Ingeniería",
+  "fa438143f76c22de": "Arquitectura",
+  "bcd7b741e4aa6eac": "Conciso",
+  "86d21a77fc4e93a7": "Diseño de interfaz",
+  "3e25fefbb7942e13": "Optimizar instrucción",
+  "fefeec38db5209a8": "Optimizar instrucción",
+  "ec9e289b9f4195ba": "Optimizando instrucción…",
+  "f1b20923096a555b": "Volver a generar",
+  "e321d312eb7386a8": "Aplicar",
+  "3604c9ce839f4fe5": "Descartar sugerencia",
+  "41a2fe829d5db070": "Deshacer optimización",
+  "3a6349b33e4fc77a": "Activar la predicción de instrucciones",
+  "dea14334e00c5f67": "Usa el modelo de generación de texto",
+  "3c9a1695e2c451da": "Usar el modelo de generación de texto",
+  "826ec66d6bb6daae": "Modelo de optimización de instrucciones",
+  "522b8c60bddc0c77": "Modelo de predicción de instrucciones"
 }

@@ -291,8 +291,21 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       embeddedPanes.add(pane);
       trackPopupOwner(paneWindow.document.activeElement);
     }
-    const onKeyDownCapture = (event: KeyboardEvent) =>
-      pane ? handleSideChatShortcut(event, pane) : handleShortcut(event);
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      // The editor dismisses its completion before Escape can stop a running turn.
+      if (
+        event.key === "Escape" &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        isElementOfAnyWindow(event.target) &&
+        event.target.closest('[data-inline-prediction] [data-testid="composer-editor"]')
+      )
+        return;
+      if (pane) handleSideChatShortcut(event, pane);
+      else handleShortcut(event);
+    };
     const onKeyDown = (event: KeyboardEvent) => dismissFind(event, pane);
     // A pop-out's bare page is outside its pane, so its window hears find's Escape.
     const dismissTarget = pane && paneWindow !== window ? paneWindow : target;

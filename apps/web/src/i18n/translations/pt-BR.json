@@ -23220,5 +23220,21 @@
   "b35f3e01cce70c76": "Redefinir",
   "54e414ca1af06e0c": "Aplicar ao código-fonte",
   "fe84ec9b0299a2e9": "Enviar ao agente",
-  "82e439acab50ae9b": "Localização do código-fonte indisponível. Envie a seleção ao agente para editá-la."
+  "82e439acab50ae9b": "Localização do código-fonte indisponível. Envie a seleção ao agente para editá-la.",
+  "a03f800153bf9de6": "Engenharia",
+  "fa438143f76c22de": "Arquitetura",
+  "bcd7b741e4aa6eac": "Conciso",
+  "86d21a77fc4e93a7": "Design de interface",
+  "3e25fefbb7942e13": "Otimizar prompt",
+  "fefeec38db5209a8": "Otimizar prompt",
+  "ec9e289b9f4195ba": "Otimizando prompt…",
+  "f1b20923096a555b": "Gerar novamente",
+  "e321d312eb7386a8": "Aplicar",
+  "3604c9ce839f4fe5": "Descartar sugestão",
+  "41a2fe829d5db070": "Desfazer otimização",
+  "3a6349b33e4fc77a": "Ativar previsão de prompts",
+  "dea14334e00c5f67": "Usa o modelo de geração de texto",
+  "3c9a1695e2c451da": "Usar modelo de geração de texto",
+  "826ec66d6bb6daae": "Modelo de otimização de prompts",
+  "522b8c60bddc0c77": "Modelo de previsão de prompts"
 }

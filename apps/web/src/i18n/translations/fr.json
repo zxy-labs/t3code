@@ -23319,5 +23319,21 @@
   "b35f3e01cce70c76": "Réinitialiser",
   "54e414ca1af06e0c": "Appliquer au code source",
   "fe84ec9b0299a2e9": "Envoyer à l’agent",
-  "82e439acab50ae9b": "Aucun emplacement dans le code source. Envoyez cette sélection à l’agent pour la modifier."
+  "82e439acab50ae9b": "Aucun emplacement dans le code source. Envoyez cette sélection à l’agent pour la modifier.",
+  "a03f800153bf9de6": "Ingénierie",
+  "fa438143f76c22de": "Architecture",
+  "bcd7b741e4aa6eac": "Concis",
+  "86d21a77fc4e93a7": "Conception d’interface",
+  "3e25fefbb7942e13": "Optimiser le prompt",
+  "fefeec38db5209a8": "Optimiser le prompt",
+  "ec9e289b9f4195ba": "Optimisation du prompt…",
+  "f1b20923096a555b": "Régénérer",
+  "e321d312eb7386a8": "Appliquer",
+  "3604c9ce839f4fe5": "Ignorer la suggestion",
+  "41a2fe829d5db070": "Annuler l’optimisation",
+  "3a6349b33e4fc77a": "Activer la prédiction de prompts",
+  "dea14334e00c5f67": "Utilise le modèle de génération de texte",
+  "3c9a1695e2c451da": "Utiliser le modèle de génération de texte",
+  "826ec66d6bb6daae": "Modèle d’optimisation des prompts",
+  "522b8c60bddc0c77": "Modèle de prédiction des prompts"
 }

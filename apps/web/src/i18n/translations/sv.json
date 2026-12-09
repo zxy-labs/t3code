@@ -23053,5 +23053,21 @@
   "b35f3e01cce70c76": "Återställ",
   "54e414ca1af06e0c": "Tillämpa i källkoden",
   "fe84ec9b0299a2e9": "Skicka till agenten",
-  "82e439acab50ae9b": "Ingen plats i källkoden hittades. Skicka markeringen till agenten för att redigera den."
+  "82e439acab50ae9b": "Ingen plats i källkoden hittades. Skicka markeringen till agenten för att redigera den.",
+  "a03f800153bf9de6": "Utveckling",
+  "fa438143f76c22de": "Arkitektur",
+  "bcd7b741e4aa6eac": "Kortfattat",
+  "86d21a77fc4e93a7": "Gränssnittsdesign",
+  "3e25fefbb7942e13": "Optimera prompt",
+  "fefeec38db5209a8": "Optimera prompt",
+  "ec9e289b9f4195ba": "Optimerar prompt…",
+  "f1b20923096a555b": "Generera igen",
+  "e321d312eb7386a8": "Tillämpa",
+  "3604c9ce839f4fe5": "Avvisa förslaget",
+  "41a2fe829d5db070": "Ångra optimering",
+  "3a6349b33e4fc77a": "Aktivera promptförslag",
+  "dea14334e00c5f67": "Följer modellen för textgenerering",
+  "3c9a1695e2c451da": "Använd modellen för textgenerering",
+  "826ec66d6bb6daae": "Modell för promptoptimering",
+  "522b8c60bddc0c77": "Modell för promptförslag"
 }

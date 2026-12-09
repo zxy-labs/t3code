@@ -23283,5 +23283,21 @@
   "b35f3e01cce70c76": "Zurücksetzen",
   "54e414ca1af06e0c": "Auf Quelldatei anwenden",
   "fe84ec9b0299a2e9": "An Agenten senden",
-  "82e439acab50ae9b": "Keine Quellposition gefunden. Sende die Auswahl zum Bearbeiten an den Agenten."
+  "82e439acab50ae9b": "Keine Quellposition gefunden. Sende die Auswahl zum Bearbeiten an den Agenten.",
+  "a03f800153bf9de6": "Entwicklung",
+  "fa438143f76c22de": "Architektur",
+  "bcd7b741e4aa6eac": "Prägnant",
+  "86d21a77fc4e93a7": "UI-Design",
+  "3e25fefbb7942e13": "Prompt optimieren",
+  "fefeec38db5209a8": "Prompt optimieren",
+  "ec9e289b9f4195ba": "Prompt wird optimiert…",
+  "f1b20923096a555b": "Neu generieren",
+  "e321d312eb7386a8": "Anwenden",
+  "3604c9ce839f4fe5": "Vorschlag verwerfen",
+  "41a2fe829d5db070": "Optimierung rückgängig machen",
+  "3a6349b33e4fc77a": "Prompt-Vorhersage aktivieren",
+  "dea14334e00c5f67": "Verwendet das Modell für die Textgenerierung",
+  "3c9a1695e2c451da": "Modell für die Textgenerierung verwenden",
+  "826ec66d6bb6daae": "Modell für die Prompt-Optimierung",
+  "522b8c60bddc0c77": "Modell für die Prompt-Vorhersage"
 }

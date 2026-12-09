@@ -22918,5 +22918,21 @@
   "b35f3e01cce70c76": "Reset",
   "54e414ca1af06e0c": "Apply to source",
   "fe84ec9b0299a2e9": "Send to agent",
-  "82e439acab50ae9b": "No source location. Send this selection to the agent to edit it."
+  "82e439acab50ae9b": "No source location. Send this selection to the agent to edit it.",
+  "a03f800153bf9de6": "Engineering",
+  "fa438143f76c22de": "Architect",
+  "bcd7b741e4aa6eac": "Concise",
+  "86d21a77fc4e93a7": "UI Design",
+  "3e25fefbb7942e13": "Optimize prompt",
+  "fefeec38db5209a8": "Optimize prompt",
+  "ec9e289b9f4195ba": "Optimizing prompt…",
+  "f1b20923096a555b": "Regenerate",
+  "e321d312eb7386a8": "Apply",
+  "3604c9ce839f4fe5": "Dismiss suggestion",
+  "41a2fe829d5db070": "Undo optimization",
+  "3a6349b33e4fc77a": "Enable prompt prediction",
+  "dea14334e00c5f67": "Follows the text generation model",
+  "3c9a1695e2c451da": "Use text generation model",
+  "826ec66d6bb6daae": "Prompt optimization model",
+  "522b8c60bddc0c77": "Prompt prediction model"
 }

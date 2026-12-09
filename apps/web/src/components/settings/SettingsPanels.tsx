@@ -1941,7 +1941,11 @@ export function ThreadsSettingsPanel() {
     settings,
     providers: serverProviders.filter((provider) => provider.supportsTextGeneration !== false),
     projectId: target?.projectId ?? null,
-    selections: [settings.textGenerationModelSelection],
+    selections: [
+      settings.textGenerationModelSelection,
+      settings.promptOptimizationModelSelection,
+      settings.promptPredictionModelSelection,
+    ],
   });
   const textGenerationProviders = textGenerationTargets.providers;
   const textGenerationModelSelection = resolveAppModelSelectionState(
@@ -1977,6 +1981,8 @@ export function ThreadsSettingsPanel() {
     true,
   );
   const mixedAddProjectBaseDirectory = useScopedSettingsMixed(["addProjectBaseDirectory"]);
+  const mixedOptimization = useScopedSettingsMixed(["promptOptimizationModelSelection"]);
+  const mixedPrediction = useScopedSettingsMixed(["promptPredictionModelSelection"]);
   const mixedTextGenerationModel = useScopedSettingsMixed(["textGenerationModelSelection"]);
 
   return (
@@ -2290,6 +2296,71 @@ export function ThreadsSettingsPanel() {
             )
           }
         />
+        <SettingsRow
+          serverScoped
+          settingKeys={["enablePromptPrediction"]}
+          {...setting("enable-prompt-prediction")}
+          control={
+            <ScopedSwitch
+              settingKeys={["enablePromptPrediction"]}
+              checked={settings.enablePromptPrediction}
+              onCheckedChange={(enablePromptPrediction) =>
+                updateSettings({ enablePromptPrediction })
+              }
+              aria-label={gt`Enable prompt prediction`}
+            />
+          }
+        />
+        {(
+          [
+            ["promptOptimizationModelSelection", "prompt-optimization-model", mixedOptimization],
+            ["promptPredictionModelSelection", "prompt-prediction-model", mixedPrediction],
+          ] as const
+        ).map(([key, id, mixed]) => {
+          const selected = settings[key] ?? textGenerationModelSelection;
+          return (
+            <SettingsRow
+              key={key}
+              serverScoped
+              settingKeys={[key]}
+              {...setting(id)}
+              description={
+                !mixed && settings[key] === null ? gt`Follows the text generation model` : undefined
+              }
+              resetAction={
+                (settings[key] || mixed) && (
+                  <SettingResetButton
+                    ariaLabel={gt`Use text generation model`}
+                    onClick={() => updateSettings({ [key]: null })}
+                  />
+                )
+              }
+              control={
+                hasServerTargets && hasTextGenerationProvider ? (
+                  <ProviderModelPicker
+                    environmentId={environmentId}
+                    activeInstanceId={selected.instanceId}
+                    model={selected.model}
+                    lockedProvider={null}
+                    instanceEntries={textGenerationModelInstanceEntries}
+                    modelOptionsByInstance={getTextGenerationModelOptionsByInstance(
+                      settings,
+                      textGenerationProviders,
+                      selected.instanceId,
+                      selected.model,
+                    )}
+                    triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
+                    {...(mixed ? { triggerLabel: gt`Mixed` } : {})}
+                    getModelDisabledReason={textGenerationModelDisabledReason}
+                    onInstanceModelChange={(instanceId, model) =>
+                      updateSettings({ [key]: pickModelSelection(selected, instanceId, model) })
+                    }
+                  />
+                ) : null
+              }
+            />
+          );
+        })}
         <AdvancedSettings
           targetIds={[setting("thread-title-instructions").id, setting("response-streaming").id]}
         >

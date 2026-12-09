@@ -345,6 +345,11 @@ import {
 import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
+import { isElementOfAnyWindow } from "../../lib/ownerWindow";
+import { inlinePredictionKey } from "./promptAssist.logic";
+import { PromptOptimizePopover } from "./PromptOptimizePopover";
+import { PromptPredictionBanner } from "./PromptPredictionBanner";
+import { usePromptAssist } from "./usePromptAssist";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
 
@@ -2919,8 +2924,41 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : composerControlsCollapsed
       ? 0
       : expandedControlsIconOnlyBlockCount;
+  const assistMenuOpen = composerMenuOpen || isStashMenuOpen || isComposerModelPickerOpen;
+  const assistAvailable =
+    canOperateThread &&
+    !!gitCwd &&
+    !environmentUnavailable &&
+    !hiddenThread &&
+    !projectSelectionRequired &&
+    !activePendingApproval &&
+    !activePendingUserInput &&
+    !speechInput.freezesEditor &&
+    !isRevertingCheckpoint &&
+    !composerSendHeld;
+  const settledRun = activeThread?.latestRun;
+  const assist = usePromptAssist({
+    environmentId,
+    projectId: activeProjectId,
+    cwd: gitCwd,
+    targetKey: composerDraftTargetKey,
+    draft: prompt,
+    available: assistAvailable,
+    predictionEnabled: settings.enablePromptPrediction && !freshSessionArmed,
+    inlineEligible: isComposerFocused && !assistMenuOpen && composerCursor === prompt.length,
+    settledTurnId:
+      settledRun?.status === "completed" && phase !== "running" && !isSendBusy
+        ? settledRun.runId
+        : null,
+    threadRef: activeThreadId === null ? null : scopeThreadRef(environmentId, activeThreadId),
+    replaceDraft: (expected, replacement) =>
+      promptRef.current === expected && applyPromptReplacement(0, expected.length, replacement),
+  });
   const composerControls = (
     <RuntimeModeLimitsTargetContext value={runtimeModeLimitsFor}>
+      {assistAvailable && !composerControlsCollapsed && (
+        <PromptOptimizePopover assist={assist} draft={prompt} />
+      )}
       <ComposerControlsBar
         environmentId={environmentId}
         workspaceCwd={gitCwd}
@@ -4193,6 +4231,41 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     <form
       ref={composerFormRef}
       onSubmit={submitComposerStable}
+      data-inline-prediction={assist.inlineCompletion ? true : undefined}
+      onKeyDownCapture={(event) => {
+        if (
+          !assistAvailable ||
+          assistMenuOpen ||
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing ||
+          !isElementOfAnyWindow(event.target) ||
+          !event.target.closest('[data-testid="composer-editor"]')
+        )
+          return;
+        if (
+          event.shiftKey &&
+          (event.ctrlKey || event.metaKey) &&
+          !event.altKey &&
+          event.key.toLowerCase() === "o" &&
+          prompt.trim()
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          assist.optimizePrompt(prompt, "engineering");
+          return;
+        }
+        if (!assist.inlineCompletion || (event.key !== "Tab" && event.key !== "Escape")) return;
+        const selection = composerEditorRef.current?.readSelectionRange();
+        const key = inlinePredictionKey(
+          event.nativeEvent,
+          assistMenuOpen,
+          selection?.start === prompt.length && selection.end === prompt.length,
+        );
+        if (key === "Escape") assist.dismissInline();
+        else if (key !== "Tab" || !assist.acceptInline()) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       onKeyDown={(event) => {
         if (
           event.key === "Escape" &&
@@ -4472,6 +4545,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               {composerAttachmentMediaRow}
 
               {composerAttachmentFileList}
+              {!assistMenuOpen && <PromptPredictionBanner assist={assist} />}
 
               <div
                 className={cn(

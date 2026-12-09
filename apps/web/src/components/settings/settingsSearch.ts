@@ -1041,6 +1041,24 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("generated thread titles source control content default provider")],
   },
   {
+    id: "enable-prompt-prediction",
+    title: msg("Enable prompt prediction"),
+    to: "/settings/threads",
+    scope: "environment-defaults",
+  },
+  {
+    id: "prompt-optimization-model",
+    title: msg("Prompt optimization model"),
+    to: "/settings/threads",
+    scope: "environment-defaults",
+  },
+  {
+    id: "prompt-prediction-model",
+    title: msg("Prompt prediction model"),
+    to: "/settings/threads",
+    scope: "environment-defaults",
+  },
+  {
     id: "thread-title-instructions",
     title: msg("Thread title instructions"),
     to: "/settings/threads",

@@ -24845,5 +24845,21 @@
   "b35f3e01cce70c76": "Resetuj",
   "54e414ca1af06e0c": "Zastosuj w kodzie źródłowym",
   "fe84ec9b0299a2e9": "Wyślij do agenta",
-  "82e439acab50ae9b": "Brak lokalizacji w kodzie źródłowym. Wyślij zaznaczenie do agenta, aby je edytować."
+  "82e439acab50ae9b": "Brak lokalizacji w kodzie źródłowym. Wyślij zaznaczenie do agenta, aby je edytować.",
+  "a03f800153bf9de6": "Inżynieria",
+  "fa438143f76c22de": "Architektura",
+  "bcd7b741e4aa6eac": "Zwięźle",
+  "86d21a77fc4e93a7": "Projektowanie interfejsu",
+  "3e25fefbb7942e13": "Zoptymalizuj prompt",
+  "fefeec38db5209a8": "Zoptymalizuj prompt",
+  "ec9e289b9f4195ba": "Optymalizowanie promptu…",
+  "f1b20923096a555b": "Wygeneruj ponownie",
+  "e321d312eb7386a8": "Zastosuj",
+  "3604c9ce839f4fe5": "Odrzuć sugestię",
+  "41a2fe829d5db070": "Cofnij optymalizację",
+  "3a6349b33e4fc77a": "Włącz przewidywanie promptów",
+  "dea14334e00c5f67": "Korzysta z modelu generowania tekstu",
+  "3c9a1695e2c451da": "Użyj modelu generowania tekstu",
+  "826ec66d6bb6daae": "Model optymalizacji promptów",
+  "522b8c60bddc0c77": "Model przewidywania promptów"
 }
