@@ -1,5 +1,6 @@
 import type { AgentTeamDefinition } from "@t3tools/contracts";
 import { useGT } from "gt-react";
+import { UserRoundIcon, UsersRoundIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { applyExplicitInvocation, explicitInvocationSuggestions } from "./teamLayout.logic";
@@ -24,10 +25,11 @@ export function TeamExplicitInvokeMenu(props: TeamExplicitInvokeMenuProps) {
     <div
       id={props.listId}
       aria-label={gt`Team mentions`}
-      className="max-h-64 overflow-auto overscroll-contain rounded-xl border bg-popover p-1 shadow-lg"
+      className="max-h-64 overflow-auto overscroll-contain rounded-xl border border-border/70 bg-popover p-1 shadow-md"
       role="listbox"
     >
       {match.suggestions.map((suggestion, index) => {
+        const Icon = suggestion.kind === "team" ? UsersRoundIcon : UserRoundIcon;
         const selected = index === active;
         return (
           <button
@@ -35,7 +37,7 @@ export function TeamExplicitInvokeMenu(props: TeamExplicitInvokeMenuProps) {
             id={props.listId ? `${props.listId}-team-${index}` : undefined}
             aria-selected={selected}
             className={cn(
-              "flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2 py-1.5 text-left",
+              "flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-start focus-visible:outline-2 focus-visible:outline-ring",
               selected ? "bg-accent text-accent-foreground" : "hover:bg-accent/60",
             )}
             role="option"
@@ -45,8 +47,13 @@ export function TeamExplicitInvokeMenu(props: TeamExplicitInvokeMenuProps) {
               props.onInsert(applyExplicitInvocation(props.text, match.query, suggestion))
             }
           >
-            <span className="truncate text-sm">{suggestion.label}</span>
-            <span className="truncate text-xs text-muted-foreground">{suggestion.detail}</span>
+            <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{suggestion.label}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {suggestion.detail}
+              </span>
+            </span>
           </button>
         );
       })}

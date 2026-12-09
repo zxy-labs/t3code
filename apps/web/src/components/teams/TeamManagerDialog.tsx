@@ -5,9 +5,9 @@ import type {
   ServerProvider,
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
+import { PlusIcon, UsersRoundIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -21,8 +21,7 @@ import {
 import { Input } from "~/components/ui/input";
 import { Switch } from "~/components/ui/switch";
 import { Textarea } from "~/components/ui/textarea";
-import { randomUUID } from "~/lib/utils";
-import { cn } from "~/lib/utils";
+import { cn, randomUUID } from "~/lib/utils";
 import { TeamChoiceSelect, TeamField } from "./teamFields";
 import { specialtyLabel, teamDraftIssueLabel, thinkingLevelLabel } from "./teamLabels";
 import {
@@ -121,8 +120,8 @@ export function TeamManagerDialog(props: TeamManagerDialogProps) {
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-            <div className="flex min-w-0 flex-col gap-2">
+          <div className="grid gap-4 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-5">
+            <div className="flex min-w-0 flex-col gap-2 border-b border-border/60 pb-3 md:border-e md:border-b-0 md:pe-4 md:pb-0">
               <Button
                 size="sm"
                 variant="outline"
@@ -136,6 +135,7 @@ export function TeamManagerDialog(props: TeamManagerDialogProps) {
                   });
                 }}
               >
+                <PlusIcon aria-hidden="true" />
                 <T>New team</T>
               </Button>
               <div className="flex flex-col gap-1">
@@ -147,7 +147,7 @@ export function TeamManagerDialog(props: TeamManagerDialogProps) {
                       key={team.id}
                       aria-pressed={shown}
                       className={cn(
-                        "flex w-full min-w-0 flex-col gap-1 rounded-md px-2 py-1.5 text-left",
+                        "flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-start focus-visible:outline-2 focus-visible:outline-ring",
                         shown ? "bg-accent text-accent-foreground" : "hover:bg-accent/60",
                       )}
                       type="button"
@@ -156,17 +156,15 @@ export function TeamManagerDialog(props: TeamManagerDialogProps) {
                         setEditor(editorFrom(team));
                       }}
                     >
-                      <span className="truncate text-sm">{team.name}</span>
-                      <span className="flex items-center gap-1">
-                        {team.builtIn ? (
-                          <Badge size="sm" variant="outline">
-                            <T>Built-in</T>
-                          </Badge>
-                        ) : (
-                          <Badge size="sm" variant="secondary">
-                            <T>Custom</T>
-                          </Badge>
-                        )}
+                      <UsersRoundIcon
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{team.name}</span>
+                        <span className="block text-2xs text-muted-foreground">
+                          {team.builtIn ? <T>Built-in</T> : <T>Custom</T>}
+                        </span>
                       </span>
                     </button>
                   );
@@ -174,7 +172,7 @@ export function TeamManagerDialog(props: TeamManagerDialogProps) {
               </div>
             </div>
             {selected === null ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs leading-5 text-muted-foreground">
                 <T>Create a team to choose who works together.</T>
               </p>
             ) : (
@@ -265,7 +263,7 @@ function TeamDraftEditor(props: {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {locked ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs leading-5 text-muted-foreground">
           <T>Built-in teams stay as they are. Clone one to edit a copy.</T>
         </p>
       ) : null}
@@ -353,8 +351,11 @@ function TeamDraftEditor(props: {
             modelOptions.push({ value: modelValue, caption: modelValue });
           }
           return (
-            <article key={member.id} className="flex flex-col gap-3 rounded-lg border p-3">
-              <div className="flex items-center justify-between gap-2">
+            <article
+              key={member.id}
+              className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card/70 p-4"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
                 <h3 className="text-sm font-medium">{gt`Teammate ${{ index: index + 1 }}`}</h3>
                 <Button
                   disabled={locked || draft.members.length === 1}

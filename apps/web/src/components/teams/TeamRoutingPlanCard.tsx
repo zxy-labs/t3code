@@ -44,7 +44,7 @@ function PlanEditor(props: TeamRoutingPlanCardProps) {
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-3">
+    <section className="@container flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card/80 p-3">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-medium">
@@ -54,7 +54,9 @@ function PlanEditor(props: TeamRoutingPlanCardProps) {
             {props.plan.routerSource === "llm" ? gt`Chosen by a model` : gt`Chosen by rules`}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground">{props.plan.summary}</p>
+        <p className="text-xs leading-5 wrap-anywhere text-muted-foreground">
+          {props.plan.summary}
+        </p>
       </div>
       <div className="flex flex-col gap-3">
         {props.plan.assignments.map((assignment) => {
@@ -65,41 +67,43 @@ function PlanEditor(props: TeamRoutingPlanCardProps) {
           return (
             <article
               key={assignment.subtaskId}
-              className="flex flex-col gap-2 rounded-md border p-3"
+              className="flex min-w-0 flex-col gap-3 border-t border-border/60 pt-3"
             >
               <div className="min-w-0">
-                <h4 className="truncate text-sm font-medium">{assignment.title}</h4>
+                <h4 className="wrap-anywhere text-sm font-medium">{assignment.title}</h4>
                 <p className="truncate text-xs text-muted-foreground">
                   {gt`${{ name: assignment.memberName }} · ${{ role: assignment.memberRole }}`}
                 </p>
               </div>
               <p className="text-xs text-muted-foreground">{assignment.rationale}</p>
-              <TeamField label={<T>Model</T>}>
-                <TeamChoiceSelect
-                  label={gt`Model`}
-                  options={models.map((option) => ({
-                    value: option.value,
-                    caption: option.caption,
-                  }))}
-                  value={JSON.stringify([draft.providerInstanceId, draft.model])}
-                  onChange={(value) => {
-                    const parsed = parseTeamModelOption(value);
-                    if (parsed === null) return;
-                    update(draft.subtaskId, { ...draft, ...parsed });
-                  }}
-                />
-              </TeamField>
-              <TeamField label={<T>Thinking</T>}>
-                <TeamChoiceSelect
-                  label={gt`Thinking`}
-                  options={thinkingOptions}
-                  value={draft.thinkingLevel}
-                  onChange={(value) => {
-                    if (!isTeamThinkingLevel(value)) return;
-                    update(draft.subtaskId, { ...draft, thinkingLevel: value });
-                  }}
-                />
-              </TeamField>
+              <div className="grid gap-2 @min-[22rem]:grid-cols-2">
+                <TeamField label={<T>Model</T>}>
+                  <TeamChoiceSelect
+                    label={gt`Model`}
+                    options={models.map((option) => ({
+                      value: option.value,
+                      caption: option.caption,
+                    }))}
+                    value={JSON.stringify([draft.providerInstanceId, draft.model])}
+                    onChange={(value) => {
+                      const parsed = parseTeamModelOption(value);
+                      if (parsed === null) return;
+                      update(draft.subtaskId, { ...draft, ...parsed });
+                    }}
+                  />
+                </TeamField>
+                <TeamField label={<T>Thinking</T>}>
+                  <TeamChoiceSelect
+                    label={gt`Thinking`}
+                    options={thinkingOptions}
+                    value={draft.thinkingLevel}
+                    onChange={(value) => {
+                      if (!isTeamThinkingLevel(value)) return;
+                      update(draft.subtaskId, { ...draft, thinkingLevel: value });
+                    }}
+                  />
+                </TeamField>
+              </div>
               <TeamField label={<T>Prompt</T>}>
                 <Textarea
                   rows={3}
@@ -119,8 +123,9 @@ function PlanEditor(props: TeamRoutingPlanCardProps) {
           <T>Each prompt needs text before the team can launch.</T>
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3">
         <Button
+          size="sm"
           disabled={props.pending === true}
           onClick={() => {
             if (
@@ -137,7 +142,12 @@ function PlanEditor(props: TeamRoutingPlanCardProps) {
         >
           <T>Approve & launch team</T>
         </Button>
-        <Button disabled={props.pending === true} variant="outline" onClick={props.onCancel}>
+        <Button
+          disabled={props.pending === true}
+          size="sm"
+          variant="ghost-muted"
+          onClick={props.onCancel}
+        >
           <T>Cancel</T>
         </Button>
       </div>

@@ -1,8 +1,6 @@
 import type { TeamMemberRunStatus, TeamRunSnapshot } from "@t3tools/contracts";
-import { useMessages } from "gt-react";
 import type { ReactNode } from "react";
 
-import { Badge } from "~/components/ui/badge";
 import { Label } from "~/components/ui/label";
 import {
   Select,
@@ -11,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { teamMemberStatusLabel, teamRunStatusLabel } from "./teamLabels";
+import { cn } from "~/lib/utils";
 
 export function TeamField(props: { readonly label: ReactNode; readonly children: ReactNode }) {
   return (
@@ -53,59 +51,29 @@ export function TeamChoiceSelect(props: {
   );
 }
 
-function memberStatusVariant(
-  status: TeamMemberRunStatus,
-): "success" | "error" | "info" | "warning" | "outline" | "secondary" {
-  switch (status) {
-    case "completed":
-      return "success";
-    case "failed":
-      return "error";
-    case "running":
-      return "info";
-    case "waiting_approval":
-    case "blocked":
-      return "warning";
-    case "cancelled":
-      return "outline";
-    case "pending":
-      return "secondary";
-  }
-}
+const dotColors = {
+  completed: "bg-success",
+  failed: "bg-destructive",
+  running: "bg-info",
+  waiting_approval: "bg-warning",
+  awaiting_approval: "bg-warning",
+  blocked: "bg-warning",
+  planning: "bg-warning",
+  pending: "bg-muted-foreground/50",
+  cancelled: "bg-muted-foreground/50",
+} satisfies Record<TeamMemberRunStatus | TeamRunSnapshot["status"], string>;
 
-function runStatusVariant(
-  status: TeamRunSnapshot["status"],
-): "success" | "error" | "info" | "warning" | "outline" | "secondary" {
-  switch (status) {
-    case "completed":
-      return "success";
-    case "failed":
-      return "error";
-    case "running":
-      return "info";
-    case "awaiting_approval":
-    case "planning":
-      return "warning";
-    case "cancelled":
-      return "outline";
-  }
-}
-
-export function TeamMemberStatusBadge(props: { readonly status: TeamMemberRunStatus }) {
-  const resolve = useMessages();
+export function TeamStatusDot({ status }: { status: keyof typeof dotColors }) {
   return (
-    <Badge size="sm" variant={memberStatusVariant(props.status)}>
-      {teamMemberStatusLabel(props.status, resolve)}
-    </Badge>
+    <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", dotColors[status])} />
   );
 }
 
-export function TeamRunStatusBadge(props: { readonly status: TeamRunSnapshot["status"] }) {
-  const resolve = useMessages();
+export function TeamChip({ children }: { children: ReactNode }) {
   return (
-    <Badge size="sm" variant={runStatusVariant(props.status)}>
-      {teamRunStatusLabel(props.status, resolve)}
-    </Badge>
+    <span className="max-w-full truncate rounded-md bg-muted/60 px-1.5 py-0.5 text-2xs leading-4 text-muted-foreground">
+      {children}
+    </span>
   );
 }
 
@@ -117,10 +85,13 @@ export function TeamProgressBar(props: { readonly percent: number; readonly labe
       aria-valuemax={100}
       aria-valuemin={0}
       aria-valuenow={percent}
-      className="h-1.5 overflow-hidden rounded-full bg-muted"
+      className="h-1 overflow-hidden rounded-full bg-muted"
       role="progressbar"
     >
-      <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
+      <div
+        className="h-full rounded-full bg-foreground/75 motion-safe:transition-[width] motion-safe:duration-200"
+        style={{ width: `${percent}%` }}
+      />
     </div>
   );
 }
