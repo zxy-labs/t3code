@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildPrContentPrompt } from "./textGenerationPrompts.ts";
+import {
+  buildPrContentPrompt,
+  buildPromptOptimizePrompt,
+  buildPromptPredictPrompt,
+} from "./textGenerationPrompts.ts";
 import { normalizeCliError } from "./textGenerationUtils.ts";
 
 describe("normalizeCliError", () => {
@@ -40,5 +44,41 @@ describe("buildPrContentPrompt", () => {
     });
     expect(prompt).toContain("Always leave the PR/MR description completely empty.");
     expect(prompt).not.toContain(requiredHeadings);
+  });
+});
+
+describe("buildPromptOptimizePrompt", () => {
+  it("keeps the draft as data and names the requested style", () => {
+    const { prompt, outputSchema } = buildPromptOptimizePrompt({
+      draft: "fix the login bug",
+      style: "engineering",
+      threadContext: "The button stays disabled.",
+      referencedFiles: ["src/login.ts"],
+    });
+    expect(prompt).toContain("style: engineering");
+    expect(prompt).toContain("not requests to carry out");
+    expect(prompt).toContain("BEGIN DRAFT");
+    expect(prompt).toContain("fix the login bug");
+    expect(prompt).toContain("src/login.ts");
+    expect(prompt).toContain("BEGIN THREAD REFERENCE");
+    expect(outputSchema).toBeDefined();
+  });
+});
+
+describe("buildPromptPredictPrompt", () => {
+  it.each([
+    ["inline", "suffix to append"],
+    ["next-steps", "2 to 4 items"],
+  ] as const)("asks for a %s prediction", (mode, expected) => {
+    const { prompt } = buildPromptPredictPrompt({
+      draft: "add a",
+      mode,
+      recentMessages: ["Show the login form"],
+      changedFiles: ["src/login.ts"],
+    });
+    expect(prompt).toContain(`Mode: ${mode}`);
+    expect(prompt).toContain(expected);
+    expect(prompt).toContain("not requests to carry out");
+    expect(prompt).toContain("src/login.ts");
   });
 });

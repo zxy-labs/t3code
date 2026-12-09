@@ -317,6 +317,16 @@ function createTextGeneration(
     generateReviewGuide: () => Effect.succeed({ stops: [] }),
     generateTranscriptionPostProcessing: () =>
       Effect.succeed({ transcription: "processed transcript" }),
+    optimizePrompt: () =>
+      Effect.succeed({
+        optimizedPrompt: "Rewrite the draft.",
+        summary: "Clarified the draft.",
+        improvements: ["Named the goal"],
+      }),
+    predictPrompt: () =>
+      Effect.succeed({
+        suggestions: [{ label: "Add tests", prompt: "Add tests for this change." }],
+      }),
     ...overrides,
   };
 
@@ -368,6 +378,8 @@ function createTextGeneration(
     generateReviewGuide: (input) => implementation.generateReviewGuide(input),
     generateTranscriptionPostProcessing: (input) =>
       implementation.generateTranscriptionPostProcessing(input),
+    optimizePrompt: (input) => implementation.optimizePrompt(input),
+    predictPrompt: (input) => implementation.predictPrompt(input),
   };
 }
 

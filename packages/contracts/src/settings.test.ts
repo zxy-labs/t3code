@@ -308,6 +308,22 @@ describe("requiredScopesForProjectMutation", () => {
   });
 });
 
+it("defaults prompt rewriting and prediction", () => {
+  const settings = decodeServerSettings({});
+  expect(settings.promptOptimizationModelSelection).toBeNull();
+  expect(settings.promptPredictionModelSelection).toBeNull();
+  expect(settings.enablePromptPrediction).toBe(true);
+  expect(
+    decodeServerSettingsPatch({
+      enablePromptPrediction: false,
+      promptOptimizationModelSelection: null,
+    }),
+  ).toMatchObject({
+    enablePromptPrediction: false,
+    promptOptimizationModelSelection: null,
+  });
+});
+
 describe("server model preferences", () => {
   it("distinguishes unmigrated lists from deliberately cleared lists", () => {
     expect(decodeServerSettings({})).toMatchObject({

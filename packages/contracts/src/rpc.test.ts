@@ -3,6 +3,7 @@ import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 
 import { AssetCreateUrlResult, AttachmentCreateUploadUrlResult } from "./assets.ts";
+import { clientRpcRequiredScopes } from "./clientRpcPermissions.ts";
 import { ORCHESTRATION_V2_WS_METHODS } from "./orchestrationV2.ts";
 import { WS_METHODS, WsRpcGroup } from "./rpc.ts";
 
@@ -78,5 +79,30 @@ describe("WebSocket RPC contracts", () => {
 
     expect(Exit.isSuccess(decode({ ...request, path: null }))).toBe(true);
     expect(Exit.isFailure(decode({ ...request, path: "/repo/.git/hooks" }))).toBe(true);
+  });
+
+  it("accepts prompt optimize and predict requests", () => {
+    const optimize = WsRpcGroup.requests.get(WS_METHODS.promptOptimize);
+    const predict = WsRpcGroup.requests.get(WS_METHODS.promptPredict);
+    if (optimize === undefined || predict === undefined) {
+      throw new Error("prompt RPCs are not registered");
+    }
+    const decodeOptimize = Schema.decodeUnknownExit(optimize.payloadSchema);
+    const decodePredict = Schema.decodeUnknownExit(predict.payloadSchema);
+    expect(
+      Exit.isSuccess(decodeOptimize({ cwd: "/repo", draft: "fix login", style: "engineering" })),
+    ).toBe(true);
+    expect(
+      Exit.isFailure(decodeOptimize({ cwd: "/repo", draft: "fix login", style: "poem" })),
+    ).toBe(true);
+    expect(Exit.isSuccess(decodePredict({ cwd: "/repo", draft: "", mode: "next-steps" }))).toBe(
+      true,
+    );
+    expect(clientRpcRequiredScopes(WS_METHODS.promptOptimize, {})).toEqual([
+      "orchestration:operate",
+    ]);
+    expect(clientRpcRequiredScopes(WS_METHODS.promptPredict, {})).toEqual([
+      "orchestration:operate",
+    ]);
   });
 });

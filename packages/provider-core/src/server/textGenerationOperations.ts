@@ -6,11 +6,17 @@ import { type ChatAttachment, type ModelSelection, TextGenerationError } from "@
 import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@t3tools/shared/git";
 import { extractJsonObject } from "@t3tools/shared/schemaJson";
 
-import type { ProviderTextGeneration } from "./textGeneration.ts";
+import type {
+  PromptOptimizeGenerationResult,
+  PromptPredictGenerationResult,
+  ProviderTextGeneration,
+} from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
   buildPrContentPrompt,
+  buildPromptOptimizePrompt,
+  buildPromptPredictPrompt,
   buildReviewGuidePrompt,
   buildThreadTitlePrompt,
 } from "./textGenerationPrompts.ts";
@@ -44,6 +50,79 @@ export interface Request<S extends Schema.Top> {
 }
 
 const INVESTIGATION_TIMEOUT_MS = 15 * 60_000;
+/** Rewriting a draft can take a short turn; prediction has to stay out of the way of typing. */
+export const OPTIMIZE_PROMPT_RESPONSE_TIMEOUT = "20 seconds" as const;
+export const PREDICT_PROMPT_RESPONSE_TIMEOUT = "6 seconds" as const;
+
+const requireModelSelection = (
+  operation: "optimizePrompt" | "predictPrompt",
+  modelSelection: ModelSelection | undefined,
+) =>
+  modelSelection === undefined
+    ? Effect.fail(
+        new TextGenerationError({
+          operation,
+          detail: "No model is selected.",
+        }),
+      )
+    : Effect.succeed(modelSelection);
+
+export const normalizeOptimizedPrompt = (generated: {
+  readonly optimizedPrompt: string;
+  readonly summary: string;
+  readonly improvements: ReadonlyArray<string>;
+}): Effect.Effect<PromptOptimizeGenerationResult, TextGenerationError> => {
+  const optimizedPrompt = generated.optimizedPrompt.trim();
+  if (optimizedPrompt.length === 0) {
+    return Effect.fail(
+      new TextGenerationError({
+        operation: "optimizePrompt",
+        detail: "The model returned an empty optimized prompt.",
+      }),
+    );
+  }
+  const improvements = [
+    ...new Set(
+      generated.improvements
+        .map((improvement) => improvement.trim())
+        .filter((improvement) => improvement.length > 0),
+    ),
+  ].slice(0, 6);
+  const summary = generated.summary.trim();
+  return Effect.succeed({
+    optimizedPrompt,
+    summary: summary.length > 0 ? summary : "Updated the prompt.",
+    improvements,
+  });
+};
+
+export const normalizePredictedPrompt = (
+  draft: string,
+  generated: {
+    readonly inlineCompletion?: string | null | undefined;
+    readonly suggestions: ReadonlyArray<{ readonly label: string; readonly prompt: string }>;
+  },
+): PromptPredictGenerationResult => {
+  const trimmedDraft = draft.trim();
+  let inlineCompletion = generated.inlineCompletion?.trim() ?? "";
+  if (
+    inlineCompletion.length > 0 &&
+    trimmedDraft.length > 0 &&
+    inlineCompletion.startsWith(trimmedDraft)
+  ) {
+    inlineCompletion = inlineCompletion.slice(trimmedDraft.length).trimStart();
+  }
+  if (inlineCompletion === trimmedDraft) inlineCompletion = "";
+  const suggestions = generated.suggestions.flatMap((suggestion) => {
+    const label = suggestion.label.trim().slice(0, 80);
+    const prompt = suggestion.prompt.trim();
+    return label.length > 0 && prompt.length > 0 ? [{ label, prompt }] : [];
+  });
+  return {
+    suggestions: suggestions.slice(0, 4),
+    ...(inlineCompletion.length > 0 ? { inlineCompletion } : {}),
+  };
+};
 
 export const investigationUnsupported = (operation: Operation, provider: string) =>
   new TextGenerationError({
@@ -233,6 +312,34 @@ export function fromRunner(
     });
   });
 
+  const optimizePrompt: ProviderTextGeneration["optimizePrompt"] = Effect.fn(
+    `${name}.optimizePrompt`,
+  )(function* (input) {
+    const modelSelection = yield* requireModelSelection("optimizePrompt", input.modelSelection);
+    const generated = yield* run({
+      operation: "optimizePrompt",
+      cwd: input.cwd,
+      modelSelection,
+      responseTimeout: OPTIMIZE_PROMPT_RESPONSE_TIMEOUT,
+      ...buildPromptOptimizePrompt(input),
+    });
+    return yield* normalizeOptimizedPrompt(generated);
+  });
+
+  const predictPrompt: ProviderTextGeneration["predictPrompt"] = Effect.fn(`${name}.predictPrompt`)(
+    function* (input) {
+      const modelSelection = yield* requireModelSelection("predictPrompt", input.modelSelection);
+      const generated = yield* run({
+        operation: "predictPrompt",
+        cwd: input.cwd,
+        modelSelection,
+        responseTimeout: PREDICT_PROMPT_RESPONSE_TIMEOUT,
+        ...buildPromptPredictPrompt(input),
+      });
+      return normalizePredictedPrompt(input.draft, generated);
+    },
+  );
+
   return {
     generateCommitMessage,
     generatePrContent,
@@ -240,5 +347,7 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    optimizePrompt,
+    predictPrompt,
   } satisfies ProviderTextGeneration;
 }

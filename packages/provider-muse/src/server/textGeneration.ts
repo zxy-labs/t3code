@@ -26,6 +26,10 @@ import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textG
 import {
   generatedThreadTitle,
   investigationUnsupported,
+  normalizeOptimizedPrompt,
+  normalizePredictedPrompt,
+  OPTIMIZE_PROMPT_RESPONSE_TIMEOUT,
+  PREDICT_PROMPT_RESPONSE_TIMEOUT,
   timeoutResponse,
   TranscriptionPostProcessingOutput,
 } from "@t3tools/provider-core/server/textGenerationOperations";
@@ -33,6 +37,8 @@ import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
   buildPrContentPrompt,
+  buildPromptOptimizePrompt,
+  buildPromptPredictPrompt,
   buildThreadTitlePrompt,
 } from "@t3tools/provider-core/server/textGenerationPrompts";
 import {
@@ -397,6 +403,48 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
+  const optimizePrompt: ProviderTextGeneration["optimizePrompt"] = Effect.fn(
+    "MuseTextGeneration.optimizePrompt",
+  )(function* (input) {
+    if (input.modelSelection === undefined) {
+      return yield* new TextGenerationError({
+        operation: "optimizePrompt",
+        detail: "No model is selected.",
+      });
+    }
+    const generated = yield* runMuseJson({
+      operation: "optimizePrompt",
+      ...buildPromptOptimizePrompt(input),
+      modelSelection: input.modelSelection,
+    }).pipe(
+      timeoutResponse({
+        operation: "optimizePrompt",
+        responseTimeout: OPTIMIZE_PROMPT_RESPONSE_TIMEOUT,
+      }),
+    );
+    return yield* normalizeOptimizedPrompt(generated);
+  });
+  const predictPrompt: ProviderTextGeneration["predictPrompt"] = Effect.fn(
+    "MuseTextGeneration.predictPrompt",
+  )(function* (input) {
+    if (input.modelSelection === undefined) {
+      return yield* new TextGenerationError({
+        operation: "predictPrompt",
+        detail: "No model is selected.",
+      });
+    }
+    const generated = yield* runMuseJson({
+      operation: "predictPrompt",
+      ...buildPromptPredictPrompt(input),
+      modelSelection: input.modelSelection,
+    }).pipe(
+      timeoutResponse({
+        operation: "predictPrompt",
+        responseTimeout: PREDICT_PROMPT_RESPONSE_TIMEOUT,
+      }),
+    );
+    return normalizePredictedPrompt(input.draft, generated);
+  });
   return {
     generateCommitMessage,
     generatePrContent,
@@ -404,5 +452,7 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    optimizePrompt,
+    predictPrompt,
   } satisfies ProviderTextGeneration;
 });

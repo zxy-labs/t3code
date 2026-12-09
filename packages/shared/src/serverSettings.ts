@@ -162,6 +162,43 @@ export function resolveReviewGuideModelSelection(
     : resolveSourceControlWriterModelSelection(settings, providers, projectId);
 }
 
+/** A dedicated prompt model, or the text generation model when it is unset or unusable. */
+function resolveOptionalPromptModelSelection(
+  settings: ServerSettings,
+  selection: ModelSelection | null,
+  providers: ReadonlyArray<ServerProvider> | undefined,
+): ModelSelection {
+  return selection &&
+    isModelSelectionProviderEnabled(settings, selection) &&
+    isTextGenerationTargetUsable(settings, providers, selection.instanceId)
+    ? selection
+    : settings.textGenerationModelSelection;
+}
+
+/** Prompt rewriting follows the text generation model unless its own usable model is set. */
+export function resolvePromptOptimizationModelSelection(
+  settings: ServerSettings,
+  providers?: ReadonlyArray<ServerProvider>,
+): ModelSelection {
+  return resolveOptionalPromptModelSelection(
+    settings,
+    settings.promptOptimizationModelSelection,
+    providers,
+  );
+}
+
+/** Prompt prediction follows the text generation model unless its own usable model is set. */
+export function resolvePromptPredictionModelSelection(
+  settings: ServerSettings,
+  providers?: ReadonlyArray<ServerProvider>,
+): ModelSelection {
+  return resolveOptionalPromptModelSelection(
+    settings,
+    settings.promptPredictionModelSelection,
+    providers,
+  );
+}
+
 /** Transcript cleanup follows the text generation model unless its own usable model is set. */
 export function resolveSpeechPostProcessingModelSelection(
   settings: ServerSettings,
@@ -610,6 +647,12 @@ export function applyServerSettingsPatch(
       : {}),
     ...(patch.speechPostProcessingModelSelection !== undefined
       ? { speechPostProcessingModelSelection: patch.speechPostProcessingModelSelection }
+      : {}),
+    ...(patch.promptOptimizationModelSelection !== undefined
+      ? { promptOptimizationModelSelection: patch.promptOptimizationModelSelection }
+      : {}),
+    ...(patch.promptPredictionModelSelection !== undefined
+      ? { promptPredictionModelSelection: patch.promptPredictionModelSelection }
       : {}),
     ...(patch.defaultProjectScripts !== undefined
       ? { defaultProjectScripts: patch.defaultProjectScripts }

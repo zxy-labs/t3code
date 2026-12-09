@@ -23,6 +23,8 @@ import {
   resolveModelFavoriteSlug,
   resolveModelPreferences,
   isModelSelectionProviderEnabled,
+  resolvePromptOptimizationModelSelection,
+  resolvePromptPredictionModelSelection,
   resolveReviewGuideModelSelection,
   resolveSourceControlWriterModelSelection,
   resolveSpeechPostProcessingModelSelection,
@@ -669,6 +671,40 @@ describe("synchronized model preferences", () => {
         setModelFavorites: modelFavoriteChanges(providers, unstarred.favorites ?? [], row, true),
       }).favorites,
     ).toEqual([favorites[3], favorites[4], row]);
+  });
+});
+
+describe("resolvePromptOptimizationModelSelection", () => {
+  it("follows the text generation model until a usable prompt model is set", () => {
+    const textGeneration = createModelSelection(ProviderInstanceId.make("codex"), "gpt-6-luna");
+    const rewrite = createModelSelection(ProviderInstanceId.make("claudeAgent"), "claude-haiku");
+    const base = { ...DEFAULT_SERVER_SETTINGS, textGenerationModelSelection: textGeneration };
+    expect(resolvePromptOptimizationModelSelection(base)).toBe(textGeneration);
+    expect(resolvePromptPredictionModelSelection(base)).toBe(textGeneration);
+    const pinned = applyServerSettingsPatch(base, {
+      promptOptimizationModelSelection: rewrite,
+      promptPredictionModelSelection: rewrite,
+      enablePromptPrediction: false,
+    });
+    expect(resolvePromptOptimizationModelSelection(pinned)).toEqual(rewrite);
+    expect(resolvePromptPredictionModelSelection(pinned)).toEqual(rewrite);
+    expect(pinned.enablePromptPrediction).toBe(false);
+    expect(
+      resolvePromptOptimizationModelSelection(pinned, [
+        {
+          instanceId: "claudeAgent",
+          enabled: true,
+          installed: true,
+          supportsTextGeneration: false,
+        },
+      ] as never),
+    ).toBe(textGeneration);
+    expect(
+      applyServerSettingsPatch(pinned, {
+        promptOptimizationModelSelection: null,
+        promptPredictionModelSelection: null,
+      }).promptOptimizationModelSelection,
+    ).toBeNull();
   });
 });
 

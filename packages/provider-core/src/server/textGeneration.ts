@@ -3,6 +3,8 @@ import type {
   ChatAttachment,
   ModelSelection,
   ProjectId,
+  PromptOptimizeStyle,
+  PromptPredictMode,
   PullRequestReviewGuide,
   TextGenerationError,
 } from "@t3tools/contracts";
@@ -121,6 +123,44 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface PromptOptimizeGenerationInput {
+  cwd: string;
+  draft: string;
+  style: PromptOptimizeStyle;
+  threadContext?: string | undefined;
+  referencedFiles?: ReadonlyArray<string> | undefined;
+  /** Omitted on the server call; the service fills it from settings before a provider runs. */
+  modelSelection?: ModelSelection | undefined;
+  projectId?: ProjectId | null | undefined;
+}
+
+export interface PromptOptimizeGenerationResult {
+  optimizedPrompt: string;
+  summary: string;
+  improvements: ReadonlyArray<string>;
+}
+
+export interface PromptPredictGenerationInput {
+  cwd: string;
+  draft: string;
+  mode: PromptPredictMode;
+  recentMessages?: ReadonlyArray<string> | undefined;
+  changedFiles?: ReadonlyArray<string> | undefined;
+  /** Omitted on the server call; the service fills it from settings before a provider runs. */
+  modelSelection?: ModelSelection | undefined;
+  projectId?: ProjectId | null | undefined;
+}
+
+export interface PromptPredictSuggestion {
+  label: string;
+  prompt: string;
+}
+
+export interface PromptPredictGenerationResult {
+  readonly inlineCompletion?: string;
+  readonly suggestions: ReadonlyArray<PromptPredictSuggestion>;
+}
+
 export interface ProviderTextGeneration {
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
@@ -145,4 +185,12 @@ export interface ProviderTextGeneration {
   readonly generateReviewGuide: (
     input: ReviewGuideGenerationInput,
   ) => Effect.Effect<ReviewGuideGenerationResult, TextGenerationError>;
+
+  readonly optimizePrompt: (
+    input: PromptOptimizeGenerationInput,
+  ) => Effect.Effect<PromptOptimizeGenerationResult, TextGenerationError>;
+
+  readonly predictPrompt: (
+    input: PromptPredictGenerationInput,
+  ) => Effect.Effect<PromptPredictGenerationResult, TextGenerationError>;
 }

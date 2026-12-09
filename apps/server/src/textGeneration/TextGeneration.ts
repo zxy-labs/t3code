@@ -1,7 +1,13 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import type { ModelSelection, ProjectId, ProviderInstanceId } from "@t3tools/contracts";
+import type {
+  ModelSelection,
+  ProjectId,
+  ProviderInstanceId,
+  ServerProvider,
+  ServerSettings as ContractServerSettings,
+} from "@t3tools/contracts";
 import {
   isProviderAvailable,
   isProviderTextGenerationCapable,
@@ -9,7 +15,12 @@ import {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
-import { fallbackTextGenerationModelSelection } from "@t3tools/shared/serverSettings";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import {
+  fallbackTextGenerationModelSelection,
+  resolvePromptOptimizationModelSelection,
+  resolvePromptPredictionModelSelection,
+} from "@t3tools/shared/serverSettings";
 import * as ServerSettings from "../serverSettings.ts";
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 import { TextGenerationError } from "@t3tools/contracts";
@@ -29,6 +40,10 @@ export type {
   CommitMessageGenerationResult,
   PrContentGenerationInput,
   PrContentGenerationResult,
+  PromptOptimizeGenerationInput,
+  PromptOptimizeGenerationResult,
+  PromptPredictGenerationInput,
+  PromptPredictGenerationResult,
   ReviewGuideGenerationInput,
   ReviewGuideGenerationResult,
   ThreadTitleGenerationInput,
@@ -47,7 +62,9 @@ type TextGenerationOp =
   | "generateBranchName"
   | "generateThreadTitle"
   | "generateReviewGuide"
-  | "generateTranscriptionPostProcessing";
+  | "generateTranscriptionPostProcessing"
+  | "optimizePrompt"
+  | "predictPrompt";
 
 const resolveInstance = (
   registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"],
@@ -77,6 +94,35 @@ export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const installationGate = yield* ProviderInstallationGate.ProviderInstallationGate;
   const textGenerators = yield* TextGenerators.TextGenerators;
+  const readPromptSettings = (operation: TextGenerationOp) =>
+    serverSettings.getSettings.pipe(
+      Effect.mapError(
+        (cause) =>
+          new TextGenerationError({
+            operation,
+            detail: "Could not read prompt model settings.",
+            cause,
+          }),
+      ),
+    );
+  const promptModelFromSettings = (
+    settings: ContractServerSettings,
+    projectId: ProjectId | null | undefined,
+    select: (
+      settings: ContractServerSettings,
+      providers: ReadonlyArray<ServerProvider>,
+    ) => ModelSelection,
+  ) =>
+    registry.listInstances.pipe(
+      Effect.flatMap((instances) =>
+        Effect.forEach(instances, (instance) => instance.snapshot.getSnapshot),
+      ),
+      Effect.map((snapshots) => {
+        const resolved =
+          projectId == null ? settings : resolveProjectSettings(settings, projectId).settings;
+        return select(resolved, snapshots);
+      }),
+    );
   const generate = Effect.fn("TextGeneration.generate")(function* <A>(
     operation: TextGenerationOp,
     selection: ModelSelection,
@@ -238,6 +284,38 @@ export const make = Effect.gen(function* () {
               modelSelection,
             });
           }),
+      );
+    }),
+    optimizePrompt: Effect.fn("TextGeneration.optimizePrompt")(function* (input) {
+      const modelSelection =
+        input.modelSelection ??
+        (yield* promptModelFromSettings(
+          yield* readPromptSettings("optimizePrompt"),
+          input.projectId,
+          resolvePromptOptimizationModelSelection,
+        ));
+      return yield* generate(
+        "optimizePrompt",
+        modelSelection,
+        input.projectId,
+        (service, selection) => service.optimizePrompt({ ...input, modelSelection: selection }),
+      );
+    }),
+    predictPrompt: Effect.fn("TextGeneration.predictPrompt")(function* (input) {
+      const settings = yield* readPromptSettings("predictPrompt");
+      if (!settings.enablePromptPrediction) return { suggestions: [] };
+      const modelSelection =
+        input.modelSelection ??
+        (yield* promptModelFromSettings(
+          settings,
+          input.projectId,
+          resolvePromptPredictionModelSelection,
+        ));
+      return yield* generate(
+        "predictPrompt",
+        modelSelection,
+        input.projectId,
+        (service, selection) => service.predictPrompt({ ...input, modelSelection: selection }),
       );
     }),
   });
