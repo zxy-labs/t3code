@@ -46,16 +46,6 @@ export const TEAM_SPECIALTIES = [
   "general",
 ] as const satisfies readonly AgentTeamSpecialty[];
 
-export const TEAM_MEMBER_STATUSES = [
-  "pending",
-  "blocked",
-  "running",
-  "waiting_approval",
-  "completed",
-  "failed",
-  "cancelled",
-] as const satisfies readonly TeamMemberRunStatus[];
-
 export type TeamDraftIssue = "name" | "slug" | "members" | "member" | "duplicate" | "invalid";
 
 export interface ExecutionStage<T> {
@@ -316,7 +306,7 @@ export function teamRunProgress(
   };
 }
 
-export function sortTeamRuns(runs: readonly TeamRunSnapshot[]): readonly TeamRunSnapshot[] {
+function sortTeamRuns(runs: readonly TeamRunSnapshot[]): readonly TeamRunSnapshot[] {
   return [...runs].sort((left, right) => {
     if (left.updatedAt === right.updatedAt) return right.runId < left.runId ? -1 : 1;
     return left.updatedAt < right.updatedAt ? 1 : -1;
@@ -361,7 +351,7 @@ export function dependencyLabel(
     .join(", ");
 }
 
-export function formatMention(kind: "team" | "agent", target: string): string {
+function formatMention(kind: "team" | "agent", target: string): string {
   const body = /[\s"']/u.test(target) ? `"${target.replaceAll('"', "")}"` : target;
   return `@${kind}:${body} `;
 }

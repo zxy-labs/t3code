@@ -57,7 +57,7 @@ const decodeCatalog = Schema.decodeUnknownOption(
   ),
 );
 
-export function parseOmpModelCatalog(stdout: string) {
+function parseOmpModelCatalog(stdout: string) {
   return Option.map(decodeCatalog(stdout), ({ models }) =>
     models.flatMap((row): ServerProviderModel[] => {
       if (

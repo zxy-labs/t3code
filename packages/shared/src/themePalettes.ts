@@ -514,7 +514,7 @@ export const T3_CHAT_THEME: ThemeDefinition = {
   sidebarArtwork: true,
 };
 
-export const GROVE_THEME: ThemeDefinition = {
+const GROVE_THEME: ThemeDefinition = {
   id: "grove",
   label: "Grove",
   appearance: "light",
@@ -649,7 +649,7 @@ export const GROVE_THEME: ThemeDefinition = {
   sidebarArtwork: true,
 };
 
-export const OCEAN_THEME: ThemeDefinition = {
+const OCEAN_THEME: ThemeDefinition = {
   id: "ocean",
   label: "Ocean",
   appearance: "light",
@@ -784,7 +784,7 @@ export const OCEAN_THEME: ThemeDefinition = {
   sidebarArtwork: true,
 };
 
-export const EMBER_THEME: ThemeDefinition = {
+const EMBER_THEME: ThemeDefinition = {
   id: "ember",
   label: "Ember",
   appearance: "light",
@@ -919,7 +919,7 @@ export const EMBER_THEME: ThemeDefinition = {
   sidebarArtwork: true,
 };
 
-export const IRIS_THEME: ThemeDefinition = {
+const IRIS_THEME: ThemeDefinition = {
   id: "iris",
   label: "Iris",
   appearance: "light",

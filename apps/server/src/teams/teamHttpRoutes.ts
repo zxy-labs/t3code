@@ -102,7 +102,7 @@ const readParam = Effect.fn("teams.http.readParam")(function* (name: string) {
 });
 
 /** Request handler for the registered team routes. */
-export const handleTeamHttpRequest = Effect.fn("handleTeamHttpRequest")(
+const handleTeamHttpRequest = Effect.fn("handleTeamHttpRequest")(
   function* (endpoint: TeamEndpoint) {
     const session = yield* authorize(
       endpoint === "listTeams" ||
