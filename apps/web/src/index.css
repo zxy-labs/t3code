@@ -210,7 +210,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
-  --shadow-composer: 0 1px 2px rgb(0 0 0 / 5%);
+  --shadow-composer: var(--composer-elevation, 0 1px 2px rgb(0 0 0 / 5%));
   --shadow-composer-dark: 0 14px 32px -18px rgb(0 0 0 / 75%);
   /* Overlap the lower toolbar backdrop by one pixel to cover the composer seam. */
   --spacing-composer-seam: calc(var(--spacing) * 4 - 1px);
@@ -1419,6 +1419,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   diffs-container:not(:hover) [data-diff-copy-path]:not(:focus-within) {
     opacity: 0;
   }
+}
+
+html[data-theme-id="codex"] {
+  --sidebar-content-inset: 0.4375rem;
+  --sidebar-row-content-inset: 0.75rem;
+  --composer-elevation: 0 1px 2px rgb(0 0 0 / 6%), 0 5px 16px -7px rgb(0 0 0 / 14%);
 }
 
 /* Theme files are expressed in app color roles and mapped to the existing

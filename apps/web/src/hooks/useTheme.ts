@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 import {
   applyThemePalette,
+  CODEX_THEME,
   CUSTOM_THEMES_STORAGE_KEY,
   invalidateCustomThemes,
   canonicalThemePreference,
@@ -41,7 +42,7 @@ type DesktopThemeBridge = Pick<DesktopBridge, "setTheme">;
 const STORAGE_KEY = "t3code:theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
-  theme: "system",
+  theme: CODEX_THEME.id,
   resolvedTheme: "light",
   systemDark: false,
   followSystem: true,
@@ -144,15 +145,16 @@ function getSystemDark() {
 }
 
 function readStoredFollowSystem(theme: Theme): boolean {
-  if (typeof window === "undefined") return theme === "system";
-
   try {
-    const raw = window.localStorage.getItem(THEME_FOLLOW_SYSTEM_STORAGE_KEY);
+    const raw =
+      typeof window === "undefined"
+        ? null
+        : window.localStorage.getItem(THEME_FOLLOW_SYSTEM_STORAGE_KEY);
     if (raw === "true") return true;
     if (raw === "false") return false;
   } catch {}
 
-  return theme === "system";
+  return theme === "system" || theme === CODEX_THEME.id;
 }
 
 function isThemePreferenceMode(value: string | null): value is ThemePreferenceMode {
@@ -199,7 +201,7 @@ export function readThemePreference(): Theme {
   if (raw !== null && isKnownThemePreference(raw)) {
     return canonicalThemePreference(raw);
   }
-  return DEFAULT_THEME_SNAPSHOT.theme;
+  return raw === null ? DEFAULT_THEME_SNAPSHOT.theme : "system";
 }
 
 function writeThemePreference(theme: Theme): void {
@@ -219,7 +221,7 @@ function writeThemePreference(theme: Theme): void {
 
 function getStored(): Theme {
   if (themeStorageReadFailure !== null) {
-    return DEFAULT_THEME_SNAPSHOT.theme;
+    return "system";
   }
   try {
     return readThemePreference();
@@ -237,7 +239,7 @@ function getStored(): Theme {
       storageKey: error.storageKey,
       ...safeErrorLogAttributes(error),
     });
-    return DEFAULT_THEME_SNAPSHOT.theme;
+    return "system";
   }
 }
 
