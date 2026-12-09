@@ -1,3 +1,4 @@
+import * as DesignCanvas from "./designCanvas/DesignCanvas.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
 import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
@@ -942,6 +943,14 @@ const layerMakeRoutes = Layer.mergeAll(
       Layer.provide(OrchestrationHttp.layer),
       Layer.provide(PullRequestHttp.layer),
       Layer.provide(ProjectHttp.layer),
+      Layer.provide(
+        ServerHttp.layerDesignCanvasHttpApi.pipe(
+          Layer.provide(DesignCanvas.layer),
+          Layer.provide(
+            Layer.mergeAll(layerWorkspaceFileSystem, ProjectionStoreV2.layer, ProjectStore.layer),
+          ),
+        ),
+      ),
       Layer.provide(speechHttpApiLayer),
       Layer.provide(ServerHttp.layerServerEnvironmentHttpApi),
       Layer.provide(WebhookRoute.layer.pipe(Layer.provide(RelayDeliveryProof.layer))),

@@ -1,3 +1,4 @@
+import { CanvasSourceEdit } from "./designCanvas.ts";
 import {
   SpeechSynthesisProvider,
   SpeechSynthesisRequest,
@@ -863,6 +864,45 @@ class EnvironmentOrchestrationHttpApi extends HttpApiGroup.make("orchestration")
     }).middleware(EnvironmentAuthenticatedAuth),
   ) {}
 
+const canvasQuery = Schema.Struct({
+  target: Schema.NonEmptyString.check(Schema.isMaxLength(8192)),
+});
+const canvasErrors = [
+  EnvironmentHttpBadRequestError,
+  EnvironmentScopeRequiredError,
+  EnvironmentHttpForbiddenError,
+  EnvironmentInternalError,
+] as const;
+class DesignCanvasHttpApi extends HttpApiGroup.make("designCanvas")
+  .add(
+    HttpApiEndpoint.get("proxy", "/api/design-canvas/proxy", {
+      query: canvasQuery,
+      headers: OptionalBearerHeaders,
+      success: Schema.String.pipe(HttpApiSchema.asText()),
+      error: canvasErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("resource", "/api/design-canvas/resource", {
+      query: canvasQuery,
+      headers: OptionalBearerHeaders,
+      success: Schema.Struct({ mime: Schema.String, data: Schema.String }),
+      error: canvasErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("applyStyle", "/api/design-canvas/apply-style", {
+      payload: CanvasSourceEdit,
+      headers: OptionalBearerHeaders,
+      success: Schema.Struct({
+        applied: Schema.Boolean,
+        filePath: Schema.String,
+        summary: Schema.String,
+      }),
+      error: canvasErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  ) {}
+
 class EnvironmentProjectsHttpApi extends HttpApiGroup.make("projects")
   .add(
     HttpApiEndpoint.get("snapshot", "/api/projects", {
@@ -1266,6 +1306,7 @@ export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentMcpOAuthHttpApi)
   .add(EnvironmentOrchestrationHttpApi)
   .add(EnvironmentPullRequestsHttpApi)
+  .add(DesignCanvasHttpApi)
   .add(EnvironmentProjectsHttpApi)
   .add(EnvironmentVoiceHttpApi)
   .add(EnvironmentConnectHttpApi)

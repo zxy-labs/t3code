@@ -34,11 +34,13 @@ import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic"
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
 import {
+  loadDesignCanvas,
   loadIssueDetailPanel,
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
 } from "./rightPanelSurfacePreload";
 
+const DesignCanvas = lazy(loadDesignCanvas);
 const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
 );
@@ -109,6 +111,17 @@ export function RightPanelSurfaceContent(props: {
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
+    case "design-canvas":
+      return visible ? (
+        <Suspense fallback={null}>
+          <DesignCanvas
+            key={scopedThreadKey(threadRef)}
+            threadRef={threadRef}
+            draftTarget={props.composerDraftTarget}
+            configuredUrls={getConfiguredPreviewUrls(props.previewScripts)}
+          />
+        </Suspense>
+      ) : null;
     case "preview":
       return (
         <Suspense fallback={null}>

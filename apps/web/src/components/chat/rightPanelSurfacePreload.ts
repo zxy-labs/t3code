@@ -6,6 +6,8 @@ export const loadPullRequestDetailPanel = () =>
     default: module.PullRequestDetailPanel,
   }));
 
+export const loadDesignCanvas = () => import("../designCanvas/DesignCanvas");
+
 export const loadIssueDetailPanel = () =>
   import("../issue/IssueDetailPanel").then((module) => ({
     default: module.IssueDetailPanel,
@@ -32,6 +34,9 @@ export function preloadRightPanelSurface(kind: RightPanelSurface["kind"]): void 
   switch (kind) {
     case "pull-request":
       preloadPullRequestDetailPanel();
+      return;
+    case "design-canvas":
+      preloadChunk(loadDesignCanvas);
       return;
     case "issue":
       preloadIssueDetailPanel();

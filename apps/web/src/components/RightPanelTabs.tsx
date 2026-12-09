@@ -52,6 +52,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   Bot,
   CircleDotIcon,
+  PanelsTopLeft,
   Smartphone,
   ChevronDown,
   ChevronLeft,
@@ -181,6 +182,7 @@ export interface RightPanelTabsProps {
   onAddFiles: () => void;
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
+  onAddDesignCanvas?: (() => void) | undefined;
   onAddDevice: () => void;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
   onAddSubagents?: (() => void) | undefined;
@@ -375,6 +377,7 @@ function RightPanelEmptyState(props: {
   onAddFiles: () => void;
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
+  onAddDesignCanvas?: (() => void) | undefined;
   onAddDevice: () => void;
   /** Absent where subagents are not offered. */
   onAddSubagents?: (() => void) | undefined;
@@ -455,6 +458,19 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddDesignCanvas
+      ? [
+          {
+            label: msg("Design Canvas"),
+            icon: PanelsTopLeft,
+            shortcut: "C",
+            available: true,
+            onClick: props.onAddDesignCanvas,
+            onPreload: () => preloadRightPanelSurface("design-canvas"),
+            disabledReason: "",
+          },
+        ]
+      : []),
     ...(props.onAddSubagents
       ? [
           {
@@ -678,6 +694,8 @@ function surfaceTitle(
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
+    case "design-canvas":
+      return resolve(msg("Design Canvas"));
     case "device":
       return surface.title ?? surface.target?.name ?? resolve(msg("Device"));
     case "thread":
@@ -800,6 +818,8 @@ function SurfaceIcon({
       return <MessagesSquare className="size-3 shrink-0" />;
     case "workflow-run":
       return <WorkflowIcon className="size-3 shrink-0" />;
+    case "design-canvas":
+      return <PanelsTopLeft className="size-3 shrink-0" />;
     case "device":
       return surface.target?.platform === "ios" ? (
         <AppleIcon className="size-3 shrink-0" />
@@ -1417,6 +1437,19 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddDesignCanvas
+      ? [
+          {
+            label: msg("Design Canvas"),
+            icon: PanelsTopLeft,
+            shortcut: "C",
+            available: true,
+            onClick: props.onAddDesignCanvas,
+            onPreload: () => preloadRightPanelSurface("design-canvas"),
+            disabledReason: "",
+          },
+        ]
+      : []),
     ...(props.onAddSubagents
       ? [
           {
@@ -1958,6 +1991,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddFiles={props.onAddFiles}
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
+            onAddDesignCanvas={props.onAddDesignCanvas}
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
             onAddSideChat={props.onAddSideChat}

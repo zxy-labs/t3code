@@ -4709,6 +4709,11 @@ export default function ChatView(props: ChatViewProps) {
           onAddFiles={addFilesSurfaceStable}
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
+          onAddDesignCanvas={
+            isServerThread && activeThreadRef && canOperatePreview && canOperateTerminal
+              ? () => useRightPanelStore.getState().open(activeThreadRef, "design-canvas")
+              : undefined
+          }
           onAddDevice={addDeviceSurfaceStable}
           onAddSubagents={isServerThread ? addSubagentsSurfaceStable : undefined}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}

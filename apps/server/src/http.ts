@@ -1,6 +1,13 @@
+import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
+import { DesignCanvas } from "./designCanvas/DesignCanvas.ts";
+import { requireEnvironmentScope } from "./auth/http.ts";
 import * as Mime from "effect/http/Mime";
 import {
   AuthOrchestrationOperateScope,
+  AuthPreviewOperateScope,
+  AuthTerminalOperateScope,
+  AuthFilesystemWriteScope,
+  AuthFilesystemReadScope,
   AuthOrchestrationReadScope,
   EnvironmentHttpApi,
 } from "@t3tools/contracts";
@@ -566,6 +573,41 @@ const authenticateRawRouteWithScope =
       return yield* failEnvironmentScopeRequired(scope);
     }
   });
+
+export const layerDesignCanvasHttpApi = HttpApiBuilder.group(
+  EnvironmentHttpApi,
+  "designCanvas",
+  Effect.fnUntraced(function* (handlers) {
+    const canvas = yield* DesignCanvas;
+    const previewPort = Effect.gen(function* () {
+      yield* requireEnvironmentScope(AuthPreviewOperateScope);
+      yield* requireEnvironmentScope(AuthTerminalOperateScope);
+      return NodeHttpServerRequest.toIncomingMessage(yield* HttpServerRequest.HttpServerRequest)
+        .socket.localPort;
+    });
+    return handlers
+      .handle(
+        "proxy",
+        Effect.fn("environment.designCanvas.proxy")(function* ({ query }) {
+          return yield* canvas.document(query.target, yield* previewPort);
+        }),
+      )
+      .handle(
+        "resource",
+        Effect.fn("environment.designCanvas.resource")(function* ({ query }) {
+          return yield* canvas.resource(query.target, yield* previewPort);
+        }),
+      )
+      .handle(
+        "applyStyle",
+        Effect.fn("environment.designCanvas.applyStyle")(function* ({ payload }) {
+          yield* requireEnvironmentScope(AuthFilesystemReadScope);
+          yield* requireEnvironmentScope(AuthFilesystemWriteScope);
+          return yield* canvas.applyStyle(payload);
+        }),
+      );
+  }),
+);
 
 export const layerServerEnvironmentHttpApi = HttpApiBuilder.group(
   EnvironmentHttpApi,
