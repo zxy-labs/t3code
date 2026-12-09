@@ -196,7 +196,10 @@ import {
   resolveThreadRouteTarget,
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
-import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import {
+  resolveWorkspaceSidebarRowLayout,
+  useSidebarRowLayoutDefaults,
+} from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
 import { ProjectEnvironmentBadge } from "./ProjectEnvironmentBadge";
 import { ProjectRowActions } from "./ProjectComboboxRow";
@@ -1305,7 +1308,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
+  const rowLayout = resolveWorkspaceSidebarRowLayout(
+    storedRowLayout,
+    useSidebarRowLayoutDefaults(),
+  );
   // Pinning from a row keeps rows in place while the menu is open.
   const projectScopeItems = useOrderWhileOpen(
     lookupProjectScopeItems,

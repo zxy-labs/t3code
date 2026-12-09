@@ -258,7 +258,7 @@ export function SidebarThreadGroup(props: {
       ref={setNodeRef}
       // The gap above is padding: the drag preview sums row heights and ignores margins.
       className={cn(
-        "flex h-9 shrink-0 list-none items-center gap-1 pt-1",
+        "flex h-9 shrink-0 list-none items-center gap-1 pt-1 codex:h-8",
         dragging && "relative z-20 rounded-md bg-sidebar shadow-lg",
       )}
       style={{
@@ -289,7 +289,7 @@ export function SidebarThreadGroup(props: {
         aria-expanded={!collapsed}
         onClick={props.onToggle}
         className={cn(
-          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring codex:rounded-lg codex:text-(length:--workspace-label-size)",
           active
             ? "text-sidebar-foreground"
             : "text-sidebar-foreground/75 hover:text-sidebar-foreground",

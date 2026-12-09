@@ -39,6 +39,7 @@ import { makeThreadFixture } from "../test-fixtures";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
+import { readThemePreference, setTheme } from "../hooks/useTheme";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { I18nProvider } from "../i18n/I18nProvider";
 import {
@@ -564,6 +565,7 @@ describe("sidebar thread card layout", () => {
   // Heights per thread state, in the order above, including the li's py-0.5.
   it.each([
     { name: "default", layout: {}, heights: [82, 82, 82, 82, 82] },
+    { name: "Codex default", theme: "codex", layout: {}, heights: [36, 36, 36, 36, 36] },
     // Heights are measured back at the 16px default, so the card must scale with its contents.
     {
       name: "default, 20px interface font",
@@ -768,10 +770,14 @@ describe("sidebar thread card layout", () => {
     },
   ])("$name: every card fits the height it reserves", async (row) => {
     const { layout, heights } = row;
+    const theme = "theme" in row ? row.theme : "light";
     const environments = "environments" in row ? row.environments : 1;
     const scale = ("fontSize" in row ? row.fontSize : 16) / 16;
     await using _viewport = await useDesktopViewport();
     using stack = new DisposableStack();
+    const previousTheme = readThemePreference();
+    stack.defer(() => setTheme(previousTheme));
+    setTheme(theme);
     const root = document.documentElement;
     const previousFontSize = root.style.fontSize;
     root.style.fontSize = `${16 * scale}px`;
@@ -905,7 +911,7 @@ describe("sidebar thread card layout", () => {
       const reserved =
         Number.parseFloat(getComputedStyle(item).containIntrinsicSize.replace("auto ", "")) / scale;
       expect(Math.round(item.getBoundingClientRect().height / scale), state).toBe(heights[index]);
-      expect(reserved + 4, `${state} reserved`).toBe(
+      expect(reserved + (theme === "codex" ? 0 : 4), `${state} reserved`).toBe(
         ("reserved" in row ? row.reserved : heights)[index],
       );
       expect(overflowingParts(card), state).toEqual([]);

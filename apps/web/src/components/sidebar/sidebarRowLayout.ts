@@ -1,6 +1,45 @@
-import type { SidebarRowToken } from "@t3tools/client-runtime/thread-row-layout";
+import {
+  resolveSidebarRowLayout,
+  type SidebarRowToken,
+  type StoredSidebarRowLayout,
+} from "@t3tools/client-runtime/thread-row-layout";
+import { useTheme } from "~/hooks/useTheme";
+import { resolveThemeHalf } from "~/themePalette";
 
 export * from "@t3tools/client-runtime/thread-row-layout";
+
+const CODEX_SIDEBAR_ROW_DEFAULTS = {
+  top: [
+    "projectIcon",
+    "title",
+    "environment:compact",
+    "terminals",
+    "subagents",
+    "pullRequest",
+    "issues",
+    "time",
+  ],
+  middle: [],
+  bottom: [],
+  hidden: ["projectName", "branch:wide", "agents"],
+} as const;
+
+export function useSidebarRowLayoutDefaults() {
+  const { theme, themeHalves, resolvedTheme } = useTheme();
+  return resolveThemeHalf(theme, themeHalves, resolvedTheme) === "codex"
+    ? CODEX_SIDEBAR_ROW_DEFAULTS
+    : undefined;
+}
+
+export function resolveWorkspaceSidebarRowLayout(
+  stored: StoredSidebarRowLayout,
+  defaults: ReturnType<typeof useSidebarRowLayoutDefaults>,
+) {
+  const hasSavedLayout = (["top", "middle", "bottom", "hidden"] as const).some(
+    (line) => (stored[line]?.length ?? 0) > 0,
+  );
+  return resolveSidebarRowLayout(stored, hasSavedLayout ? undefined : defaults);
+}
 
 const SHARED_TEXT_CLASS_NAME = "min-w-0 max-w-max basis-0 grow-[100]";
 

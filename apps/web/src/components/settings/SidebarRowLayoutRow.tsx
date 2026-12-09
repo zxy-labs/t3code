@@ -63,7 +63,6 @@ import { updateClientSettings, useClientSettings } from "../../hooks/useSettings
 import { IssueGlyph } from "../issue/issuePresentation";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import {
-  DEFAULT_SIDEBAR_ROW_LAYOUT,
   SIDEBAR_ROW_ITEMS,
   type SidebarRowItemForm,
   type SidebarRowItemId,
@@ -74,11 +73,12 @@ import {
   insertSidebarRowSpacer,
   isDefaultSidebarRowLayout,
   moveSidebarRowToken,
-  resolveSidebarRowLayout,
+  resolveWorkspaceSidebarRowLayout,
   setSidebarRowLineKept,
   setSidebarRowTokenForm,
   sidebarRowItemForms,
   storedSidebarRowLayout,
+  useSidebarRowLayoutDefaults,
 } from "../sidebar/sidebarRowLayout";
 import { Button } from "../ui/button";
 import {
@@ -107,8 +107,10 @@ import {
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
-function saveLayout(layout: SidebarRowLayout) {
-  updateClientSettings({ sidebarRowLayout: storedSidebarRowLayout(layout) });
+function useSaveSidebarRowLayout() {
+  const defaults = useSidebarRowLayoutDefaults();
+  return (layout: SidebarRowLayout) =>
+    updateClientSettings({ sidebarRowLayout: storedSidebarRowLayout(layout, defaults) });
 }
 
 function useItemLabel() {
@@ -120,10 +122,15 @@ function useItemLabel() {
 export function SidebarRowLayoutRow() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
+  const defaults = useSidebarRowLayoutDefaults();
   const isDefault = isDefaultSidebarRowLayout(
-    resolveSidebarRowLayout(useClientSettings((settings) => settings.sidebarRowLayout)),
+    resolveWorkspaceSidebarRowLayout(
+      useClientSettings((settings) => settings.sidebarRowLayout),
+      defaults,
+    ),
+    defaults,
   );
-  const reset = () => saveLayout(DEFAULT_SIDEBAR_ROW_LAYOUT);
+  const reset = () => updateClientSettings({ sidebarRowLayout: {} });
   const doneRef = useRef<HTMLButtonElement>(null);
   const sensorRef = useRef<SidebarPointerSensor | null>(null);
   return (
@@ -195,9 +202,12 @@ function SidebarRowLayoutEditor({
 }) {
   const gt = useGT();
   const label = useItemLabel();
-  const layout = resolveSidebarRowLayout(
+  const defaults = useSidebarRowLayoutDefaults();
+  const layout = resolveWorkspaceSidebarRowLayout(
     useClientSettings((settings) => settings.sidebarRowLayout),
+    defaults,
   );
+  const saveLayout = useSaveSidebarRowLayout();
   // Nothing moves while dragging: an insertion mark shows the drop spot, and the layout changes once
   // on drop. Positions are measured when the drag starts so the mark cannot shift its own target.
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -322,17 +332,20 @@ function SidebarRowLayoutEditor({
     event.preventDefault();
     if (target === null) return;
     const next = moveSidebarRowToken(layout, key, target.line, target.index);
+    const saved = resolveWorkspaceSidebarRowLayout(
+      storedSidebarRowLayout(next, defaults),
+      defaults,
+    );
     const item = label(found.token.id);
     if (findSidebarRowToken(next, key) === null) {
       // A spacer moved to Hidden is removed, so focus goes to what now sits in its place.
-      const saved = resolveSidebarRowLayout(storedSidebarRowLayout(next))[found.line];
-      focusKeyRef.current = (saved[found.index] ?? saved[found.index - 1])?.key ?? null;
+      const line = saved[found.line];
+      focusKeyRef.current = (line[found.index] ?? line[found.index - 1])?.key ?? null;
       setAnnouncement(gt`Removed ${{ item }}.`);
     } else {
       // Saving renumbers spacers by position, so focus the token now at the moved one's place.
       const moved = findSidebarRowToken(next, key)!;
-      focusKeyRef.current =
-        resolveSidebarRowLayout(storedSidebarRowLayout(next))[moved.line][moved.index]?.key ?? key;
+      focusKeyRef.current = saved[moved.line][moved.index]?.key ?? key;
       setAnnouncement(
         gt`${{ item }} moved to ${{ line: lineLabels[target.line] }}, position ${{ position: (findSidebarRowToken(next, key)?.index ?? 0) + 1 }} of ${{ count: next[target.line].length }}.`,
       );
@@ -561,6 +574,7 @@ function useFormLabel() {
 function ItemFormMenu(props: { layout: SidebarRowLayout; token: SidebarRowToken; name: string }) {
   const gt = useGT();
   const formLabel = useFormLabel();
+  const saveLayout = useSaveSidebarRowLayout();
   return (
     <Menu>
       <MenuTrigger
@@ -876,6 +890,7 @@ function ItemFace(props: { token: SidebarRowToken }) {
 /** Two sketched choices: rows that fold empty lines, or rows that all keep every line. */
 function RowHeightChoice(props: { layout: SidebarRowLayout }) {
   const gt = useGT();
+  const saveLayout = useSaveSidebarRowLayout();
   const fixed = props.layout.keepLines.length > 0;
   const setFixed = (kept: boolean) =>
     saveLayout(

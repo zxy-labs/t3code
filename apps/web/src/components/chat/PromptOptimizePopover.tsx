@@ -47,11 +47,11 @@ export function PromptOptimizePopover({
       </PopoverTrigger>
       <PopoverPopup width="lg" side="top" align="end">
         {state && (
-          <div className="grid max-h-[min(28rem,65dvh)] gap-3 overflow-y-auto overscroll-contain">
+          <div className="grid max-h-[min(28rem,65dvh)] gap-3 overflow-y-auto overscroll-contain codex:gap-3.5">
             <PopoverTitle>
               <T>Optimize prompt</T>
             </PopoverTitle>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1 codex:w-fit codex:max-w-full codex:rounded-xl codex:bg-muted codex:p-1">
               {styles.map(([style, label]) => (
                 <Button
                   key={style}
@@ -71,14 +71,14 @@ export function PromptOptimizePopover({
               </p>
             ) : state.result ? (
               <>
-                <p className="text-sm">{state.result.summary}</p>
+                <p className="text-sm codex:leading-relaxed">{state.result.summary}</p>
                 <ul className="list-disc space-y-1 ps-5 text-xs text-muted-foreground">
                   {[...new Set(state.result.improvements)].map((item) => (
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
                 <p
-                  className="max-h-48 overflow-y-auto whitespace-pre-wrap wrap-anywhere rounded-md bg-muted px-3 py-2 text-sm"
+                  className="max-h-48 overflow-y-auto whitespace-pre-wrap wrap-anywhere rounded-md bg-muted px-3 py-2 text-sm codex:rounded-xl codex:border codex:border-border codex:bg-background codex:py-2.5 codex:leading-relaxed"
                   dir="auto"
                 >
                   {state.result.optimizedPrompt}
@@ -89,7 +89,7 @@ export function PromptOptimizePopover({
                 <T>Optimizing prompt…</T>
               </p>
             )}
-            <div className="flex flex-wrap justify-end gap-1.5">
+            <div className="flex flex-wrap justify-end gap-1.5 codex:border-t codex:border-border codex:pt-3">
               <Button
                 type="button"
                 size="compact"

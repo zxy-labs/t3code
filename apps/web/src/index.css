@@ -11,6 +11,7 @@
 
 @custom-variant dark (&:is(.dark, .dark *));
 @custom-variant light (&:not(.dark, .dark *));
+@custom-variant codex (&:where([data-theme-id="codex"], [data-theme-id="codex"] *));
 /* Window Controls Overlay: active when Electron exposes native titlebar control geometry. */
 @custom-variant wco (&:is(.wco, .wco *));
 
@@ -128,7 +129,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --glass-opacity: 80%;
   --glass-saturation: 1.14;
   --desktop-window-right-resize-inset: 0px;
-  --workspace-topbar-height: 52px;
+  --workspace-topbar-height: var(--workspace-topbar-default-height, 52px);
   --workspace-controls-top: 0px;
   --workspace-titlebar-control-size: 2rem;
   --workspace-titlebar-control-gap: 0.75rem;
@@ -141,6 +142,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --workspace-native-controls-inset: 0px;
   --workspace-titlebar-scroll-fade-height: 1.5rem;
   --chat-content-max-width: 46rem;
+  --composer-radius: var(--radius-2xl);
   --html-preview-max-width: var(--chat-content-max-width);
   --thread-details-panel-width: 17.5rem;
   /* The prompt on phones: iOS zooms into any input under 16px on focus. */
@@ -168,7 +170,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 .wco {
   --native-titlebar-height: env(titlebar-area-height, 0px);
-  --workspace-topbar-height: max(40px, env(titlebar-area-height, 52px));
+  --workspace-topbar-height: max(
+    40px,
+    env(titlebar-area-height, var(--workspace-topbar-default-height, 52px))
+  );
   --workspace-controls-top: env(titlebar-area-y, 0px);
   --workspace-controls-left: calc(env(titlebar-area-x, 0px) + var(--workspace-controls-left-inset));
   --workspace-controls-right: calc(
@@ -211,7 +216,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
   --shadow-composer: var(--composer-elevation, 0 1px 2px rgb(0 0 0 / 5%));
-  --shadow-composer-dark: 0 14px 32px -18px rgb(0 0 0 / 75%);
+  --shadow-composer-dark: var(--composer-elevation-dark, 0 14px 32px -18px rgb(0 0 0 / 75%));
   /* Overlap the lower toolbar backdrop by one pixel to cover the composer seam. */
   --spacing-composer-seam: calc(var(--spacing) * 4 - 1px);
   /* Dark-mode shade where an attached surface meets the composer: 10px of
@@ -1422,10 +1427,14 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 html[data-theme-id="codex"] {
-  --sidebar-content-inset: 0.5rem;
+  --workspace-topbar-default-height: 48px;
   --workspace-titlebar-control-gap: 0.5rem;
+  --workspace-label-size: 0.8125rem;
   --sidebar-row-content-inset: 0.75rem;
-  --composer-elevation: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px -6px rgb(0 0 0 / 12%);
+  --sidebar-edge-color: var(--contrast-sidebar-border);
+  --composer-radius: 1.25rem;
+  --composer-elevation: 0 2px 4px rgb(15 17 21 / 4%), 0 12px 32px -12px rgb(15 17 21 / 16%);
+  --composer-elevation-dark: 0 2px 6px rgb(0 0 0 / 25%), 0 16px 36px -14px rgb(0 0 0 / 64%);
 }
 
 /* Theme files are expressed in app color roles and mapped to the existing
@@ -1685,10 +1694,16 @@ html[data-theme-id] [data-app-sidebar] {
   --sidebar-row-selected: var(--app-theme-sidebar-row-selected);
   --sidebar-border: var(--app-theme-sidebar-border);
   --sidebar-stage-fade: var(--app-theme-sidebar);
-  border-color: color-mix(in srgb, var(--contrast-sidebar-foreground) 10%, transparent);
+  border-color: var(
+    --sidebar-edge-color,
+    color-mix(in srgb, var(--contrast-sidebar-foreground) 10%, transparent)
+  );
 
   @variant dark {
-    border-color: color-mix(in srgb, var(--contrast-sidebar-foreground) 8%, transparent);
+    border-color: var(
+      --sidebar-edge-color,
+      color-mix(in srgb, var(--contrast-sidebar-foreground) 8%, transparent)
+    );
   }
 }
 

@@ -74,7 +74,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   return (
     <li
       data-testid="sidebar-project-folder"
-      className="group/project-folder relative mt-3 list-none first:mt-0"
+      className="group/project-folder relative mt-3 list-none first:mt-0 codex:not-first:mt-2"
     >
       <button
         type="button"
@@ -96,7 +96,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
           className="size-4 shrink-0"
         />
-        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-sidebar-muted-foreground">
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-sidebar-muted-foreground codex:text-(length:--workspace-label-size) codex:font-medium codex:text-sidebar-foreground">
           {group.displayName}
         </span>
         {dot ? (

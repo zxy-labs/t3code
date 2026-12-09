@@ -277,7 +277,7 @@ export const ChatHeader = memo(function ChatHeader({
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="flex-1 overflow-clip [overflow-clip-margin:2px]"
+        className="flex-1 overflow-clip [overflow-clip-margin:2px] codex:[&>ol]:gap-2 codex:[&>ol]:text-(length:--workspace-label-size)"
       >
         {activeProject ? (
           <>
