@@ -1,12 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { useGT } from "gt-react";
-import { Crosshair, Hand, Maximize, Minus, Plus, Monitor, Tablet, Smartphone } from "lucide-react";
+import { T, useGT } from "gt-react";
+import {
+  ArrowRight,
+  Crosshair,
+  Frame as FrameIcon,
+  Globe2,
+  Hand,
+  Maximize,
+  Minus,
+  Plus,
+  Monitor,
+  Tablet,
+  Smartphone,
+  SquareDashed,
+} from "lucide-react";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { ComposerThreadTarget } from "~/composerDraftStore";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { observeResize } from "~/lib/observeResize";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
+import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { useDiscoveredLocalServers } from "../preview/useDiscoveredLocalServers";
 import { CanvasFrame, channel, post } from "./CanvasFrame";
 import { Inspector } from "./Inspector";
@@ -52,6 +67,7 @@ export default function DesignCanvas({
   const [area, setArea] = useState({ width: 640, height: 480 });
   const [manual, setManual] = useState<Camera | null>(null);
   const camera = manual ?? fitCamera(area, frames);
+  const gridPitch = 16 * camera.scale * 2 ** -Math.floor(Math.log2(camera.scale));
   const viewport = useRef<HTMLDivElement>(null);
   const nextCustomId = useRef(0);
   const dom = useRef(new Map<string, HTMLIFrameElement>());
@@ -97,10 +113,12 @@ export default function DesignCanvas({
       setManual(null);
     }
   }
-  function changeMode() {
-    setDesign(!design);
+  function changeMode(mode: string | undefined) {
+    if (!mode) return;
+    const inspect = mode === "design";
+    setDesign(inspect);
     for (const frame of dom.current.values())
-      post(frame.contentWindow, "SET_MODE", { design: !design });
+      post(frame.contentWindow, "SET_MODE", { design: inspect });
   }
   function preview(edits: Edits) {
     if (!selection) return;
@@ -187,237 +205,334 @@ export default function DesignCanvas({
   function changeZoom(scale: number) {
     setManual(zoomAt(camera, area.width / 2, area.height / 2, scale));
   }
-  return (
-    <div className="flex size-full min-h-0 flex-col bg-background text-foreground">
+  const addressForm = (
+    <div className="min-w-0">
       <form
-        className="flex items-center gap-2 border-b border-border/70 bg-card px-3 py-2.5"
         onSubmit={(e) => {
           e.preventDefault();
           connect(url);
         }}
       >
-        <div className="min-w-0 flex-1">
-          <Input
+        <InputGroup variant="popover">
+          <InputGroupAddon>
+            <Globe2 aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
+            size="compact"
+            font="mono"
             aria-label={gt`Local server URL`}
+            aria-invalid={Boolean(error)}
             placeholder="http://localhost:5173"
-            list="design-canvas-servers"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              setError("");
+            }}
           />
-          <datalist id="design-canvas-servers">
-            {servers.map((s) => (
-              <option key={s.requestedUrl} value={s.requestedUrl} />
-            ))}
-          </datalist>
-        </div>
-        <Button size="sm" variant="outline" type="submit">{gt`Open`}</Button>
+          <InputGroupAddon align="inline-end" inset="pill">
+            <Button size="xs-pill" variant="secondary" type="submit">
+              {gt`Open`}
+              <ArrowRight />
+            </Button>
+          </InputGroupAddon>
+        </InputGroup>
       </form>
       {error && (
         <p role="alert" className="px-3 py-1 text-xs text-destructive">
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-1 border-b border-border/70 bg-card px-3 py-1.5">
-        <Button variant="secondary" size="xs" onClick={changeMode} aria-pressed={design}>
-          {design ? <Crosshair /> : <Hand />}
-          {design ? gt`Design` : gt`Interact`}
-        </Button>
-        <div className="mx-1 h-4 border-l border-border" />
-        {(
-          [
-            ["desktop", Monitor],
-            ["tablet", Tablet],
-            ["mobile", Smartphone],
-          ] as const
-        ).map(([key, Icon]) => (
-          <Button
-            key={key}
-            size="icon-xs"
-            variant={frames.some((f) => f.id === key) ? "secondary" : "ghost"}
-            aria-label={names[key]}
-            title={names[key]}
-            aria-pressed={frames.some((f) => f.id === key)}
-            onClick={() => toggle(key)}
-          >
-            <Icon />
-          </Button>
-        ))}
-        <Button size="xs" variant="ghost" aria-expanded={custom} onClick={() => setCustom(!custom)}>
-          <Plus />
-          {gt`Custom`}
-        </Button>
-      </div>
-      {custom && (
-        <form
-          className="flex items-center gap-1 px-2 py-1 text-xs"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setFrames([
-              ...frames,
-              {
-                id: `custom-${++nextCustomId.current}`,
-                name: "custom",
-                width: Number(width),
-                height: Number(height),
-              },
-            ]);
-            setCustom(false);
-            setManual(null);
+    </div>
+  );
+  return (
+    <div className="@container/canvas flex size-full min-h-0 flex-col bg-background text-foreground">
+      {target && (
+        <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border/70 bg-card px-3 py-2">
+          <div className="min-w-0 max-w-lg flex-[1_1_13rem]">{addressForm}</div>
+          {servers.length > 0 && (
+            <div className="flex max-w-full min-w-0 flex-[0_1_auto] gap-1 overflow-x-auto">
+              {servers.map((s) => (
+                <Button
+                  key={s.requestedUrl}
+                  title={s.requestedUrl}
+                  aria-label={s.requestedUrl}
+                  size="xs-pill"
+                  variant={target === normalizeTarget(s.requestedUrl) ? "secondary" : "ghost-muted"}
+                  onClick={() => connect(s.requestedUrl)}
+                >
+                  <span className="font-mono tabular-nums">:{s.port}</span>
+                </Button>
+              ))}
+            </div>
+          )}
+        </header>
+      )}
+      <div className="flex min-h-0 flex-1 flex-col @min-[52rem]/canvas:flex-row">
+        <div
+          className="flex min-h-0 min-w-0 flex-1 flex-col items-stretch bg-muted/30 bg-radial from-muted-foreground/24 from-6% to-transparent to-9%"
+          style={{
+            backgroundPosition: `${camera.x}px ${camera.y}px`,
+            backgroundSize: `${gridPitch}px ${gridPitch}px`,
           }}
         >
-          <Input
-            type="number"
-            min={160}
-            max={4096}
-            required
-            aria-label={gt`Width`}
-            value={width}
-            onChange={(e) => setWidth(e.target.value)}
-          />
-          ×
-          <Input
-            type="number"
-            min={160}
-            max={4096}
-            required
-            aria-label={gt`Height`}
-            value={height}
-            onChange={(e) => setHeight(e.target.value)}
-          />
-          <Button type="submit" size="xs">{gt`Add frame`}</Button>
-        </form>
-      )}
-      <div
-        ref={viewport}
-        tabIndex={0}
-        role="region"
-        aria-label={gt`Design Canvas`}
-        className="relative min-h-0 flex-1 overflow-hidden -outline-offset-2"
-        style={{
-          backgroundImage: "radial-gradient(var(--border) 1px, transparent 1px)",
-          backgroundSize: "16px 16px",
-          backgroundPosition: `${camera.x}px ${camera.y}px`,
-          cursor: space ? "grab" : undefined,
-        }}
-        onKeyDown={(e) => {
-          if (e.code === "Space" && e.target === e.currentTarget) {
-            e.preventDefault();
-            setSpace(true);
-          }
-        }}
-        onKeyUp={(e) => {
-          if (e.code === "Space") setSpace(false);
-        }}
-        onBlur={() => setSpace(false)}
-        onPointerDown={(e) => {
-          if (e.button === 1 || (space && e.button === 0)) {
-            e.preventDefault();
-            pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-            e.currentTarget.setPointerCapture(e.pointerId);
-          } else if (e.target === e.currentTarget) e.currentTarget.focus();
-        }}
-        onPointerMove={(e) => {
-          const p = pointer.current;
-          if (!p || p.id !== e.pointerId) return;
-          const dx = e.clientX - p.x,
-            dy = e.clientY - p.y;
-          pointer.current = { id: p.id, x: e.clientX, y: e.clientY };
-          setManual((c) => ({
-            ...(c ?? camera),
-            x: (c ?? camera).x + dx,
-            y: (c ?? camera).y + dy,
-          }));
-        }}
-        onLostPointerCapture={() => {
-          pointer.current = null;
-        }}
-      >
-        {target ? (
+          {target && (
+            <div className="mx-2 mt-2 flex max-w-full flex-wrap items-center justify-center gap-1 self-center rounded-xl border border-border/75 bg-popover p-1 shadow-sm">
+              <ToggleGroup
+                aria-label={gt`Design Canvas`}
+                value={[design ? "design" : "interact"]}
+                onValueChange={(value) => changeMode(value[0])}
+              >
+                <Toggle value="design">
+                  <Crosshair />
+                  {gt`Design`}
+                </Toggle>
+                <Toggle value="interact">
+                  <Hand />
+                  {gt`Interact`}
+                </Toggle>
+              </ToggleGroup>
+              <div aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+              <div className="flex items-center gap-0.5">
+                {(
+                  [
+                    ["desktop", Monitor],
+                    ["tablet", Tablet],
+                    ["mobile", Smartphone],
+                  ] as const
+                ).map(([key, Icon]) => (
+                  <Button
+                    key={key}
+                    size="icon-xs"
+                    variant={frames.some((f) => f.id === key) ? "secondary" : "ghost"}
+                    aria-label={names[key]}
+                    title={names[key]}
+                    aria-pressed={frames.some((f) => f.id === key)}
+                    onClick={() => toggle(key)}
+                  >
+                    <Icon />
+                  </Button>
+                ))}
+                <Button
+                  size="icon-xs"
+                  variant={custom ? "secondary" : "ghost"}
+                  aria-label={gt`Custom`}
+                  title={gt`Custom`}
+                  aria-expanded={custom}
+                  onClick={() => setCustom(!custom)}
+                >
+                  <SquareDashed />
+                </Button>
+              </div>
+            </div>
+          )}
+          {target && custom && (
+            <form
+              className="mx-2 mt-1 flex max-w-80 items-center gap-1.5 self-center rounded-lg border border-border bg-popover p-1.5 text-xs text-muted-foreground shadow-sm"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setFrames([
+                  ...frames,
+                  {
+                    id: `custom-${++nextCustomId.current}`,
+                    name: "custom",
+                    width: Number(width),
+                    height: Number(height),
+                  },
+                ]);
+                setCustom(false);
+                setManual(null);
+              }}
+            >
+              <Input
+                type="number"
+                size="compact"
+                font="mono"
+                min={160}
+                max={4096}
+                required
+                aria-label={gt`Width`}
+                value={width}
+                onChange={(e) => setWidth(e.target.value)}
+              />
+              ×
+              <Input
+                type="number"
+                size="compact"
+                font="mono"
+                min={160}
+                max={4096}
+                required
+                aria-label={gt`Height`}
+                value={height}
+                onChange={(e) => setHeight(e.target.value)}
+              />
+              <Button type="submit" size="xs">{gt`Add frame`}</Button>
+            </form>
+          )}
           <div
-            className="absolute left-0 top-0 flex origin-top-left"
+            ref={viewport}
+            tabIndex={0}
+            role="region"
+            aria-label={gt`Design Canvas`}
+            className="relative min-h-0 flex-1 overflow-hidden -outline-offset-2"
             style={{
-              gap: frameGap,
-              transform: `translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`,
-              pointerEvents: space ? "none" : undefined,
+              cursor: space ? "grab" : undefined,
+            }}
+            onKeyDown={(e) => {
+              if (e.code === "Space" && e.target === e.currentTarget) {
+                e.preventDefault();
+                setSpace(true);
+              }
+            }}
+            onKeyUp={(e) => {
+              if (e.code === "Space") setSpace(false);
+            }}
+            onBlur={() => setSpace(false)}
+            onPointerDown={(e) => {
+              if (e.button === 1 || (space && e.button === 0)) {
+                e.preventDefault();
+                pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } else if (e.target === e.currentTarget) e.currentTarget.focus();
+            }}
+            onPointerMove={(e) => {
+              const p = pointer.current;
+              if (!p || p.id !== e.pointerId) return;
+              const dx = e.clientX - p.x,
+                dy = e.clientY - p.y;
+              pointer.current = { id: p.id, x: e.clientX, y: e.clientY };
+              setManual((c) => ({
+                ...(c ?? camera),
+                x: (c ?? camera).x + dx,
+                y: (c ?? camera).y + dy,
+              }));
+            }}
+            onLostPointerCapture={() => {
+              pointer.current = null;
             }}
           >
-            {frames.map((frame) => (
-              <CanvasFrame
-                key={`${frame.url ?? target}:${frame.id}`}
-                id={frame.id}
-                name={names[frame.name] ?? frame.name}
-                size={frame}
-                target={frame.url ?? target}
-                environmentId={threadRef.environmentId}
-                scale={camera.scale}
-                design={design}
-                register={register}
-                onReload={() => {
-                  if (selection?.id === frame.id) clear();
+            {target ? (
+              <div
+                className="absolute left-0 top-0 flex origin-top-left"
+                style={{
+                  gap: frameGap,
+                  transform: `translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`,
+                  pointerEvents: space ? "none" : undefined,
                 }}
-                onRemove={() => remove(frame.id)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="absolute inset-x-4 top-1/3 grid justify-items-center gap-2 text-center text-sm text-muted-foreground">
-            <Monitor aria-hidden />
-            {gt`Choose a local server to inspect its UI.`}
-            {servers.map((s) => (
-              <Button
-                key={s.requestedUrl}
-                variant="outline"
-                size="xs"
-                onClick={() => connect(s.requestedUrl)}
               >
-                {s.requestedUrl}
-              </Button>
-            ))}
+                {frames.map((frame) => (
+                  <CanvasFrame
+                    key={`${frame.url ?? target}:${frame.id}`}
+                    id={frame.id}
+                    name={names[frame.name] ?? frame.name}
+                    size={frame}
+                    target={frame.url ?? target}
+                    environmentId={threadRef.environmentId}
+                    scale={camera.scale}
+                    design={design}
+                    selected={selection?.id === frame.id}
+                    register={register}
+                    onReload={() => {
+                      if (selection?.id === frame.id) clear();
+                    }}
+                    onRemove={() => remove(frame.id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="scrollbar-gutter-both flex h-full overflow-y-auto p-4">
+                <section className="m-auto grid w-full max-w-sm gap-4 rounded-xl border border-border bg-card p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-muted/50">
+                      <FrameIcon className="size-4" />
+                    </span>
+                    <div>
+                      <h2 className="text-sm font-medium">{gt`Design Canvas`}</h2>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{gt`Choose a local server to inspect its UI.`}</p>
+                    </div>
+                  </div>
+                  {addressForm}
+                  {servers.length > 0 && (
+                    <div className="grid min-w-0 gap-1 border-t border-border/70 pt-3">
+                      <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+                        <T>Local servers</T>
+                      </h3>
+                      {servers.map((s) => (
+                        <button
+                          type="button"
+                          key={s.requestedUrl}
+                          onClick={() => connect(s.requestedUrl)}
+                          className="flex w-full items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-start hover:border-ring/50 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <Monitor className="size-4 shrink-0 text-muted-foreground" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-mono text-xs">
+                              {s.requestedUrl}
+                            </span>
+                            {s.processName && (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {s.processName}
+                              </span>
+                            )}
+                          </span>
+                          <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
           </div>
+          {target && frames.length > 0 && (
+            <div className="mb-2 flex items-center gap-0.5 self-center rounded-full border border-border/75 bg-popover p-1 shadow-sm">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={gt`Zoom out`}
+                onClick={() => changeZoom(camera.scale / 1.25)}
+              >
+                <Minus />
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                title={gt`Reset zoom to 100%`}
+                onClick={() => changeZoom(1)}
+              >
+                <span className="min-w-9 font-mono tabular-nums">
+                  {Math.round(camera.scale * 100)}%
+                </span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={gt`Zoom in`}
+                onClick={() => changeZoom(camera.scale * 1.25)}
+              >
+                <Plus />
+              </Button>
+              <div aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+              <Button variant="ghost" size="xs-pill" onClick={() => setManual(null)}>
+                <Maximize />
+                {gt`Fit`}
+              </Button>
+            </div>
+          )}
+        </div>
+        {selection && selectedFrame && (
+          <Inspector
+            key={selection.key}
+            element={selection.element}
+            frame={{ width: selectedFrame.width, height: selectedFrame.height }}
+            target={selectedFrame.url ?? target}
+            threadRef={threadRef}
+            draftTarget={draftTarget}
+            onPreview={preview}
+            onClose={clear}
+          />
         )}
       </div>
-      <div className="flex items-center justify-end gap-1 border-t border-border/70 bg-card px-3 py-1.5">
-        <Button variant="ghost" size="xs" onClick={() => setManual(null)}>
-          <Maximize />
-          {gt`Fit`}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={gt`Zoom out`}
-          onClick={() => changeZoom(camera.scale / 1.25)}
-        >
-          <Minus />
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          title={gt`Reset zoom to 100%`}
-          onClick={() => changeZoom(1)}
-        >
-          {Math.round(camera.scale * 100)}%
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={gt`Zoom in`}
-          onClick={() => changeZoom(camera.scale * 1.25)}
-        >
-          <Plus />
-        </Button>
-      </div>
-      {selection && selectedFrame && (
-        <Inspector
-          key={selection.key}
-          element={selection.element}
-          frame={{ width: selectedFrame.width, height: selectedFrame.height }}
-          target={selectedFrame.url ?? target}
-          threadRef={threadRef}
-          draftTarget={draftTarget}
-          onPreview={preview}
-          onClose={clear}
-        />
-      )}
     </div>
   );
 }

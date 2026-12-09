@@ -5,7 +5,7 @@ import {
   AuthFilesystemWriteScope,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { X, Undo2 } from "lucide-react";
+import { ArrowUpRight, Braces, ChevronRight, Code2, FileCode2, Send, X, Undo2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { useEnvironmentScope } from "~/state/session";
@@ -100,92 +100,132 @@ export function Inspector({
   return (
     <section
       aria-label={gt`Style inspector`}
-      className="flex max-h-[48%] min-h-0 flex-col border-t border-border bg-background text-xs"
+      className="flex max-h-[48%] min-h-0 flex-col border-t border-border bg-card text-xs @min-[52rem]/canvas:max-h-none @min-[52rem]/canvas:w-72 @min-[52rem]/canvas:shrink-0 @min-[52rem]/canvas:border-s @min-[52rem]/canvas:border-t-0"
     >
-      <header className="flex items-center gap-2 px-3 py-1.5">
-        <strong className="min-w-0 flex-1 truncate">
+      <header className="flex shrink-0 items-center gap-2 border-b border-border/70 px-3 py-2">
+        <Code2 className="size-4 shrink-0 text-muted-foreground" />
+        <h2 className="min-w-0 flex-1 truncate font-medium">
           {element.component || `<${element.tag}>`}
-        </strong>
-        <span className="text-muted-foreground tabular-nums">
+        </h2>
+        <span className="font-mono text-2xs text-muted-foreground tabular-nums">
           {Math.round(element.rect.width)} × {Math.round(element.rect.height)}
         </span>
-        <Button variant="ghost" size="icon-xs" aria-label={gt`Close inspector`} onClick={onClose}>
+        <Button
+          variant="ghost-muted"
+          size="icon-xs"
+          aria-label={gt`Close inspector`}
+          onClick={onClose}
+        >
           <X />
         </Button>
       </header>
-      <div className="min-h-0 overflow-y-auto px-3 pb-2">
-        <code className="block break-all text-muted-foreground">{element.selector}</code>
-        {(element.filePath || element.hint) && (
-          <code className="block break-all">
-            {element.filePath ? `${element.filePath}:${element.line}` : element.hint}
-          </code>
-        )}
-        {(!element.filePath || !element.line) && (
-          <p className="mt-1 text-muted-foreground">{gt`No source location. Send this selection to the agent to edit it.`}</p>
-        )}
+      <div className="min-h-0 flex-1 divide-y divide-border/70 overflow-y-auto">
+        <section className="grid gap-1.5 px-3 py-3">
+          <h3 className="flex items-center gap-1.5 font-medium">
+            <FileCode2 className="size-3.5 text-muted-foreground" />
+            {gt({ context: "link to source code" })`Source`}
+          </h3>
+          <code className="break-all text-muted-foreground">{element.selector}</code>
+          {(element.filePath || element.hint) && (
+            <code className="break-all">
+              {element.filePath ? `${element.filePath}:${element.line}` : element.hint}
+            </code>
+          )}
+          {(!element.filePath || !element.line) && (
+            <p className="text-muted-foreground">{gt`No source location. Send this selection to the agent to edit it.`}</p>
+          )}
+        </section>
         {groups.map((group, i) => (
-          <details
-            key={group.name}
-            open={i === 0 || undefined}
-            className="mt-2 border-t border-border pt-1"
-          >
-            <summary className="cursor-pointer py-1 font-medium">{m(group.name)}</summary>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2">
-              {group.keys.map((key) => (
-                <label key={key} className="grid min-w-0 gap-1 text-muted-foreground">
-                  {key}
-                  <Input
-                    value={edits.styles[key] ?? element.styles[key]}
-                    onChange={(e) =>
-                      update({ ...edits, styles: { ...edits.styles, [key]: e.target.value } })
-                    }
-                  />
-                </label>
-              ))}
+          <details key={group.name} open={i === 0 || undefined} className="group px-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 font-medium focus-visible:outline-ring">
+              {m(group.name)}
+              <ChevronRight className="size-3.5 text-muted-foreground group-open:rotate-90" />
+            </summary>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-2 gap-y-2.5 pb-3">
+              {group.keys.map((key) => {
+                const value = edits.styles[key] ?? element.styles[key];
+                return (
+                  <label key={key} className="grid min-w-0 gap-1">
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      {(key === "color" || key === "backgroundColor") && (
+                        <span
+                          aria-hidden="true"
+                          className="size-3 shrink-0 rounded-sm border border-border"
+                          style={{ backgroundColor: value }}
+                        />
+                      )}
+                      {key}
+                    </span>
+                    <Input
+                      size="compact"
+                      font="mono"
+                      value={value}
+                      onChange={(e) =>
+                        update({ ...edits, styles: { ...edits.styles, [key]: e.target.value } })
+                      }
+                    />
+                  </label>
+                );
+              })}
             </div>
           </details>
         ))}
-        <label className="mt-2 grid gap-1">
-          {gt`Tailwind classes`}
+        <label className="grid gap-2 px-3 py-3">
+          <span className="flex items-center gap-1.5 font-medium">
+            <Braces className="size-3.5 text-muted-foreground" />
+            {gt`Tailwind classes`}
+          </span>
           <Input
+            size="compact"
+            font="mono"
             value={edits.className ?? element.className}
             onChange={(e) => update({ ...edits, className: e.target.value })}
           />
         </label>
-        <label className="mt-2 grid gap-1">
-          {gt`Note for the agent`}
-          <Input value={note} onChange={(e) => setNote(e.target.value)} />
+        <label className="grid gap-2 px-3 py-3">
+          <span className="font-medium">{gt`Note for the agent`}</span>
+          <Input size="compact" value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
       </div>
-      <footer className="flex flex-wrap items-center gap-1 border-t border-border p-2">
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={gt`Undo`}
-          disabled={history.length < 2}
-          onClick={() => restore(false)}
-        >
-          <Undo2 />
-        </Button>
-        <Button
-          size="xs"
-          variant="ghost"
-          disabled={!changed}
-          onClick={() => restore(true)}
-        >{gt`Reset`}</Button>
-        <Button
-          size="xs"
-          variant="outline"
-          disabled={!changed || !element.filePath || !element.line || !read || !write || busy}
-          onClick={() => void apply()}
-        >{gt`Apply to source`}</Button>
-        <Button size="xs" onClick={send}>{gt`Send to agent`}</Button>
+      <footer className="shrink-0 border-t border-border bg-background px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1">
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={gt`Undo`}
+            disabled={history.length < 2}
+            onClick={() => restore(false)}
+          >
+            <Undo2 />
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={!changed}
+            onClick={() => restore(true)}
+          >{gt`Reset`}</Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={!changed || !element.filePath || !element.line || !read || !write || busy}
+            onClick={() => void apply()}
+          >
+            <ArrowUpRight />
+            {gt`Apply to source`}
+          </Button>
+          <div className="ms-auto @min-[52rem]/canvas:mt-1 @min-[52rem]/canvas:grid @min-[52rem]/canvas:w-full">
+            <Button size="compact" onClick={send}>
+              <Send />
+              {gt`Send to agent`}
+            </Button>
+          </div>
+        </div>
+        {status && (
+          <p role="status" className="pt-2 text-muted-foreground">
+            {status}
+          </p>
+        )}
       </footer>
-      {status && (
-        <p role="status" className="px-3 pb-2">
-          {status}
-        </p>
-      )}
     </section>
   );
 }
