@@ -1422,9 +1422,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 html[data-theme-id="codex"] {
-  --sidebar-content-inset: 0.4375rem;
+  --sidebar-content-inset: 0.5rem;
+  --workspace-titlebar-control-gap: 0.5rem;
   --sidebar-row-content-inset: 0.75rem;
-  --composer-elevation: 0 1px 2px rgb(0 0 0 / 6%), 0 5px 16px -7px rgb(0 0 0 / 14%);
+  --composer-elevation: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px -6px rgb(0 0 0 / 12%);
 }
 
 /* Theme files are expressed in app color roles and mapped to the existing

@@ -34,12 +34,16 @@ import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic"
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
 import {
+  loadAgentTeams,
   loadDesignCanvas,
   loadIssueDetailPanel,
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
 } from "./rightPanelSurfacePreload";
 
+import type { TeamExecutionPanelProps } from "../teams/TeamExecutionPanel";
+
+const TeamExecutionPanel = lazy(loadAgentTeams);
 const DesignCanvas = lazy(loadDesignCanvas);
 const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
@@ -80,6 +84,7 @@ interface RightPanelFileProps {
 }
 
 export function RightPanelSurfaceContent(props: {
+  readonly teamPanel: TeamExecutionPanelProps | null;
   readonly surface: RightPanelSurface | null;
   readonly activeSurfaceId: string | null;
   readonly threadRef: ScopedThreadRef;
@@ -111,6 +116,12 @@ export function RightPanelSurfaceContent(props: {
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
+    case "agent-teams":
+      return visible && props.teamPanel ? (
+        <Suspense fallback={null}>
+          <TeamExecutionPanel key={scopedThreadKey(threadRef)} {...props.teamPanel} />
+        </Suspense>
+      ) : null;
     case "design-canvas":
       return visible ? (
         <Suspense fallback={null}>

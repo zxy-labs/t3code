@@ -38,7 +38,9 @@ export function TeamChoiceSelect(props: {
       {...(props.disabled ? { disabled: true } : {})}
     >
       <SelectTrigger size="sm" aria-label={props.label}>
-        <SelectValue />
+        <SelectValue>
+          {props.options.find((item) => item.value === props.value)?.caption ?? props.label}
+        </SelectValue>
       </SelectTrigger>
       <SelectPopup>
         {props.options.map((option) => (

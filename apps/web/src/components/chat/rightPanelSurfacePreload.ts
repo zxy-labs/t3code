@@ -6,6 +6,9 @@ export const loadPullRequestDetailPanel = () =>
     default: module.PullRequestDetailPanel,
   }));
 
+export const loadAgentTeams = () =>
+  import("../teams/TeamExecutionPanel").then((module) => ({ default: module.TeamExecutionPanel }));
+
 export const loadDesignCanvas = () => import("../designCanvas/DesignCanvas");
 
 export const loadIssueDetailPanel = () =>
@@ -34,6 +37,9 @@ export function preloadRightPanelSurface(kind: RightPanelSurface["kind"]): void 
   switch (kind) {
     case "pull-request":
       preloadPullRequestDetailPanel();
+      return;
+    case "agent-teams":
+      preloadChunk(loadAgentTeams);
       return;
     case "design-canvas":
       preloadChunk(loadDesignCanvas);

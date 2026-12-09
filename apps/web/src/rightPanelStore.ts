@@ -23,6 +23,7 @@ import type { ChatFileAttachment } from "./types";
 
 const RIGHT_PANEL_KINDS = [
   "design-canvas",
+  "agent-teams",
   "diff",
   "files",
   "file",
@@ -62,6 +63,7 @@ export type RightPanelSurface =
       activeTerminalId: string;
       splitDirection?: "horizontal" | "vertical";
     }
+  | { id: "agent-teams"; kind: "agent-teams" }
   | { id: "design-canvas"; kind: "design-canvas" }
   | { id: "diff"; kind: "diff" }
   | {
@@ -350,6 +352,8 @@ const singletonSurface = (
   >,
 ): RightPanelSurface => {
   switch (kind) {
+    case "agent-teams":
+      return { id: "agent-teams", kind };
     case "design-canvas":
       return { id: "design-canvas", kind };
     case "diff":

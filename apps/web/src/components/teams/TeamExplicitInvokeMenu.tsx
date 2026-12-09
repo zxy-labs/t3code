@@ -5,6 +5,7 @@ import { cn } from "~/lib/utils";
 import { applyExplicitInvocation, explicitInvocationSuggestions } from "./teamLayout.logic";
 
 export interface TeamExplicitInvokeMenuProps {
+  readonly listId?: string;
   readonly teams: readonly AgentTeamDefinition[];
   readonly text: string;
   readonly highlightedIndex?: number;
@@ -21,8 +22,9 @@ export function TeamExplicitInvokeMenu(props: TeamExplicitInvokeMenuProps) {
   const active = ((highlighted % count) + count) % count;
   return (
     <div
+      id={props.listId}
       aria-label={gt`Team mentions`}
-      className="max-h-64 overflow-auto rounded-lg border bg-popover p-1 shadow-lg"
+      className="max-h-64 overflow-auto overscroll-contain rounded-xl border bg-popover p-1 shadow-lg"
       role="listbox"
     >
       {match.suggestions.map((suggestion, index) => {
@@ -30,6 +32,7 @@ export function TeamExplicitInvokeMenu(props: TeamExplicitInvokeMenuProps) {
         return (
           <button
             key={suggestion.id}
+            id={props.listId ? `${props.listId}-team-${index}` : undefined}
             aria-selected={selected}
             className={cn(
               "flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2 py-1.5 text-left",

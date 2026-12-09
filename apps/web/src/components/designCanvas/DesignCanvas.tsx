@@ -190,7 +190,7 @@ export default function DesignCanvas({
   return (
     <div className="flex size-full min-h-0 flex-col bg-background text-foreground">
       <form
-        className="flex gap-1 border-b border-border p-2"
+        className="flex items-center gap-2 border-b border-border/70 bg-card px-3 py-2.5"
         onSubmit={(e) => {
           e.preventDefault();
           connect(url);
@@ -217,7 +217,7 @@ export default function DesignCanvas({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-1 border-b border-border px-2 py-1">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border/70 bg-card px-3 py-1.5">
         <Button variant="secondary" size="xs" onClick={changeMode} aria-pressed={design}>
           {design ? <Crosshair /> : <Hand />}
           {design ? gt`Design` : gt`Interact`}
@@ -376,7 +376,7 @@ export default function DesignCanvas({
           </div>
         )}
       </div>
-      <div className="flex items-center justify-end gap-1 border-t border-border px-2 py-1">
+      <div className="flex items-center justify-end gap-1 border-t border-border/70 bg-card px-3 py-1.5">
         <Button variant="ghost" size="xs" onClick={() => setManual(null)}>
           <Maximize />
           {gt`Fit`}

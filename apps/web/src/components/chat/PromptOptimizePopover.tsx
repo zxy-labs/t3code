@@ -47,7 +47,7 @@ export function PromptOptimizePopover({
       </PopoverTrigger>
       <PopoverPopup width="lg" side="top" align="end">
         {state && (
-          <div className="grid max-h-[min(28rem,65dvh)] gap-3 overflow-y-auto">
+          <div className="grid max-h-[min(28rem,65dvh)] gap-3 overflow-y-auto overscroll-contain">
             <PopoverTitle>
               <T>Optimize prompt</T>
             </PopoverTitle>

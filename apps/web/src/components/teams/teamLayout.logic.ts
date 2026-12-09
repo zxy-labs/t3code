@@ -1,5 +1,6 @@
 import {
   type AgentTeamDefinition,
+  type ExplicitTeamInvocation,
   type AgentTeamDraft,
   type AgentTeamMember,
   type AgentTeamSpecialty,
@@ -381,6 +382,20 @@ function matchesFilter(filter: string, values: readonly string[]): boolean {
   return values.some((value) => value.toLowerCase().includes(needle));
 }
 
+function sharedAgentRoles(teams: readonly AgentTeamDefinition[]) {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const team of teams) {
+    for (const member of team.members) {
+      if (!member.enabled) continue;
+      const role = member.role.toLowerCase();
+      if (seen.has(role)) shared.add(role);
+      seen.add(role);
+    }
+  }
+  return shared;
+}
+
 export function explicitInvocationSuggestions(
   text: string,
   teams: readonly AgentTeamDefinition[],
@@ -390,6 +405,7 @@ export function explicitInvocationSuggestions(
 } | null {
   const query = findExplicitInvocationQuery(text);
   if (query === null) return null;
+  const sharedRoles = query.kind === "agent" ? sharedAgentRoles(teams) : null;
   const suggestions =
     query.kind === "team"
       ? teams
@@ -415,11 +431,40 @@ export function explicitInvocationSuggestions(
                 id: `${team.id}:${member.id}`,
                 label: member.name,
                 detail: `${member.role} · ${team.name}`,
-                insert: formatMention("agent", member.role),
+                insert: formatMention(
+                  "agent",
+                  sharedRoles?.has(member.role.toLowerCase()) ? member.id : member.role,
+                ),
               })),
           )
           .slice(0, SUGGESTION_LIMIT);
   return { query, suggestions };
+}
+
+export function resolveInvocationTarget(
+  invocation: ExplicitTeamInvocation,
+  teams: readonly AgentTeamDefinition[],
+) {
+  const normalize = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_/]+/gu, "-");
+  const target = normalize(invocation.target);
+  for (const team of teams) {
+    if (invocation.kind === "team") {
+      if ([team.slug, team.name, team.id].some((value) => normalize(value) === target))
+        return { teamId: team.id };
+    } else {
+      const member = team.members.find(
+        (item) =>
+          item.enabled &&
+          [item.id, item.name, item.role].some((value) => normalize(value) === target),
+      );
+      if (member) return { teamId: team.id, explicitMemberId: member.id };
+    }
+  }
+  return null;
 }
 
 export function applyExplicitInvocation(

@@ -10,6 +10,7 @@ import type {
   TeamRoutingPlan,
   TeamRunInput,
   TeamRunSnapshot,
+  ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -26,10 +27,11 @@ import {
   type TeamDpopSignInput,
   type TeamHttpSession,
 } from "./teamApi";
-import { mergeTeamRuns } from "./teamLayout.logic";
+import { isTerminalTeamRun, mergeTeamRuns } from "./teamLayout.logic";
 
 export interface UseAgentTeamsOptions {
   readonly environmentId: EnvironmentId | null;
+  readonly threadId?: ThreadId | undefined;
 }
 
 export interface AgentTeamsController {
@@ -101,8 +103,12 @@ export function useAgentTeams(options: UseAgentTeamsOptions): AgentTeamsControll
   const connectionKey = connectionKeyOf(prepared);
   const epoch = useRef(0);
   const [catalog, setCatalog] = useState<TeamCatalog | null>(null);
-  const [chosenRunId, setChosenRunId] = useState<string | null>(null);
-  const [liveRun, setLiveRun] = useState<TeamRunSnapshot | null>(null);
+  const [selection, setSelection] = useState<{
+    owner: ThreadId | undefined;
+    runId: string | null;
+  } | null>(null);
+  const chosenRunId = selection?.owner === options.threadId ? selection?.runId : null;
+  const setChosenRunId = (runId: string | null) => setSelection({ owner: options.threadId, runId });
   const [routePreview, setRoutePreview] = useState<TeamRoutingPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -110,12 +116,17 @@ export function useAgentTeams(options: UseAgentTeamsOptions): AgentTeamsControll
 
   const teams = catalog?.key === connectionKey ? catalog.teams : [];
   const runs = catalog?.key === connectionKey ? catalog.runs : [];
-  const selectedRunId =
-    chosenRunId !== null && runs.some((run) => run.runId === chosenRunId)
-      ? chosenRunId
-      : (runs[0]?.runId ?? null);
-  const listedRun = runs.find((run) => run.runId === selectedRunId) ?? null;
-  const activeRun = liveRun?.runId === selectedRunId ? liveRun : listedRun;
+  const threadRuns =
+    options.threadId === undefined
+      ? runs
+      : runs.filter((run) => run.parentThreadId === options.threadId);
+  const activeRun =
+    runs.find((run) => run.runId === chosenRunId) ??
+    threadRuns.find((run) => !isTerminalTeamRun(run.status)) ??
+    threadRuns[0] ??
+    null;
+  const selectedRunId = activeRun?.runId ?? null;
+  const streamingRunId = activeRun && !isTerminalTeamRun(activeRun.status) ? activeRun.runId : null;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the team catalog in step with the environment HTTP session while this hook is mounted
   useEffect(() => {
@@ -152,12 +163,11 @@ export function useAgentTeams(options: UseAgentTeamsOptions): AgentTeamsControll
   useEffect(() => {
     const session = sessionOf(prepared);
     const key = connectionKeyOf(prepared);
-    if (session === null || key === null || selectedRunId === null) return;
-    const runId = selectedRunId;
+    if (session === null || key === null || streamingRunId === null) return;
+    const runId = streamingRunId;
     return subscribeTeamRunEvents(session, runId, {
       onSnapshot(snapshot) {
         if (snapshot.runId !== runId) return;
-        setLiveRun(snapshot);
         setCatalog((current) => {
           const local = current?.key === key ? current : { key, teams: [], runs: [] };
           return { ...local, key, runs: mergeTeamRuns(local.runs, [snapshot]) };
@@ -167,12 +177,11 @@ export function useAgentTeams(options: UseAgentTeamsOptions): AgentTeamsControll
         if (!info.willRetry) setError(cause.message);
       },
     });
-  }, [prepared, selectedRunId]);
+  }, [prepared, streamingRunId]);
 
   const rememberRun = (run: TeamRunSnapshot) => {
     if (connectionKey === null) return;
     const key = connectionKey;
-    setLiveRun(run);
     setChosenRunId(run.runId);
     setCatalog((current) => {
       const local = current?.key === key ? current : { key, teams: [], runs: [] };

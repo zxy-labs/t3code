@@ -306,7 +306,7 @@ export function detectComposerTrigger(text: string, cursorInput: number): Compos
       rangeEnd: cursor,
     };
   }
-  if (!token.startsWith("@")) {
+  if (!token.startsWith("@") || /^@(team|agent):/iu.test(token)) {
     return null;
   }
 

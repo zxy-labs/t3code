@@ -53,6 +53,7 @@ import {
   Bot,
   CircleDotIcon,
   PanelsTopLeft,
+  Users,
   Smartphone,
   ChevronDown,
   ChevronLeft,
@@ -182,6 +183,7 @@ export interface RightPanelTabsProps {
   onAddFiles: () => void;
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
+  onAddAgentTeams?: (() => void) | undefined;
   onAddDesignCanvas?: (() => void) | undefined;
   onAddDevice: () => void;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
@@ -367,6 +369,22 @@ function SurfaceMenuItem(props: {
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
 }
 
+function agentTeamActions(onClick: (() => void) | undefined) {
+  return onClick
+    ? [
+        {
+          label: msg("Agent Teams"),
+          icon: Users,
+          shortcut: "G",
+          available: true,
+          onClick,
+          onPreload: () => preloadRightPanelSurface("agent-teams"),
+          disabledReason: "",
+        },
+      ]
+    : [];
+}
+
 function RightPanelEmptyState(props: {
   open: boolean;
   onAddBrowser: () => void;
@@ -377,6 +395,7 @@ function RightPanelEmptyState(props: {
   onAddFiles: () => void;
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
+  onAddAgentTeams?: (() => void) | undefined;
   onAddDesignCanvas?: (() => void) | undefined;
   onAddDevice: () => void;
   /** Absent where subagents are not offered. */
@@ -458,6 +477,7 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...agentTeamActions(props.onAddAgentTeams),
     ...(props.onAddDesignCanvas
       ? [
           {
@@ -694,6 +714,8 @@ function surfaceTitle(
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
+    case "agent-teams":
+      return resolve(msg("Agent Teams"));
     case "design-canvas":
       return resolve(msg("Design Canvas"));
     case "device":
@@ -818,6 +840,8 @@ function SurfaceIcon({
       return <MessagesSquare className="size-3 shrink-0" />;
     case "workflow-run":
       return <WorkflowIcon className="size-3 shrink-0" />;
+    case "agent-teams":
+      return <Users className="size-3 shrink-0" />;
     case "design-canvas":
       return <PanelsTopLeft className="size-3 shrink-0" />;
     case "device":
@@ -1437,6 +1461,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...agentTeamActions(props.onAddAgentTeams),
     ...(props.onAddDesignCanvas
       ? [
           {
@@ -1991,6 +2016,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddFiles={props.onAddFiles}
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
+            onAddAgentTeams={props.onAddAgentTeams}
             onAddDesignCanvas={props.onAddDesignCanvas}
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}

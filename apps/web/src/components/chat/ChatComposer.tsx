@@ -51,6 +51,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthProvidersManageScope,
   clampManagedRuntimeMode,
+  parseExplicitTeamInvocation,
   ProviderDriverKind,
   ProviderInstanceId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
@@ -273,7 +274,7 @@ import { observeResize } from "~/lib/observeResize";
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
 import { m as resolveMessage } from "../../i18n/messages";
-import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
+import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon, Users } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { assistantCitationNavigation } from "../../lib/assistantCitationNavigation";
@@ -347,6 +348,13 @@ import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { isElementOfAnyWindow } from "../../lib/ownerWindow";
 import { inlinePredictionKey } from "./promptAssist.logic";
+import type { AgentTeamsController } from "../teams/useAgentTeams";
+import { TeamExplicitInvokeMenu } from "../teams/TeamExplicitInvokeMenu";
+import {
+  applyExplicitInvocation,
+  explicitInvocationSuggestions,
+  resolveInvocationTarget,
+} from "../teams/teamLayout.logic";
 import { PromptOptimizePopover } from "./PromptOptimizePopover";
 import { PromptPredictionBanner } from "./PromptPredictionBanner";
 import { usePromptAssist } from "./usePromptAssist";
@@ -437,6 +445,8 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerProps {
+  teams?: AgentTeamsController | null;
+  onOpenTeams?: () => void;
   composerDraftTarget: ScopedThreadRef | DraftId;
   environmentId: EnvironmentId;
   canOperateThread: boolean;
@@ -2465,6 +2475,67 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return hasMessageToSend;
   };
 
+  // A send waits for compressing images, so they count as attached.
+  const holdsNoAttachedContext =
+    composerImages.length + composerFiles.length + allPreparingComposerImages.length === 0 &&
+    composerSendState.sendableTerminalContexts.length === 0 &&
+    composerPreviewAnnotations.length === 0 &&
+    composerReviewComments.length === 0 &&
+    composerThreadContexts.length === 0 &&
+    composerEnvironmentContexts.length === 0;
+  const teamLaunching = useRef(false);
+  const submitTeamRun = (text: string) => {
+    const invocation = parseExplicitTeamInvocation(text);
+    const teams = props.teams;
+    if (!teams || !invocation) {
+      toastManager.add({
+        type: "error",
+        title: gt`Choose a team or agent and enter an objective.`,
+      });
+      return false;
+    }
+    if (teams.loading || !teams.connected || teams.busy || teamLaunching.current) {
+      toastManager.add({
+        type: "info",
+        title: gt`Teams are busy or connecting. Try again shortly.`,
+      });
+      return false;
+    }
+    if (
+      !holdsNoAttachedContext ||
+      composerDraft.persistedAttachments.length ||
+      composerDraft.replyTo
+    ) {
+      toastManager.add({
+        type: "info",
+        title: gt`Remove attached context to send a text objective to a team.`,
+      });
+      return false;
+    }
+    const target = resolveInvocationTarget(invocation, teams.teams);
+    if (!target) {
+      toastManager.add({
+        type: "error",
+        title: gt`No team or enabled agent matches ${{ target: invocation.target }}.`,
+      });
+      return false;
+    }
+    teamLaunching.current = true;
+    void teams
+      .launch({
+        ...target,
+        objective: invocation.prompt,
+        ...(routeKind === "server" ? { parentThreadId: routeThreadRef.threadId } : {}),
+        ...(activeProjectId ? { projectId: activeProjectId } : {}),
+        ...(gitCwd ? { cwd: gitCwd } : {}),
+      })
+      .then((run) => {
+        teamLaunching.current = false;
+        if (run && getComposerDraft(composerDraftTarget)?.prompt === text) setPrompt("");
+        useRightPanelStore.getState().open(routeThreadRef, "agent-teams");
+      });
+    return true;
+  };
   const submitComposerRef = useRef<
     (
       dispatchMode?: ComposerDispatchMode,
@@ -2599,6 +2670,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       if (isSendBusy || environmentUnavailable !== null) return false;
       onResume();
       return true;
+    }
+    if (
+      props.teams &&
+      submissionTarget === "provider-turn" &&
+      !isEditingQueuedMessage &&
+      /^\s*@(agent|team):/iu.test(promptRef.current)
+    ) {
+      event?.preventDefault();
+      return submitTeamRun(promptRef.current);
     }
     const submission = submitComposerDraft({
       prompt: promptRef.current,
@@ -2924,7 +3004,28 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : composerControlsCollapsed
       ? 0
       : expandedControlsIconOnlyBlockCount;
-  const assistMenuOpen = composerMenuOpen || isStashMenuOpen || isComposerModelPickerOpen;
+  const [teamMenuState, setTeamMenuState] = useState({ text: "", index: 0, dismissed: false });
+  const otherMenuOpen = composerMenuOpen || isStashMenuOpen || isComposerModelPickerOpen;
+  const teamMatch =
+    props.teams &&
+    !otherMenuOpen &&
+    isComposerFocused &&
+    !activePendingApproval &&
+    !activePendingProgress &&
+    !isEditingQueuedMessage &&
+    !(teamMenuState.text === prompt && teamMenuState.dismissed) &&
+    composerCursor === prompt.length
+      ? explicitInvocationSuggestions(prompt, props.teams.teams)
+      : null;
+  const teamMenuOpen = !!teamMatch?.suggestions.length;
+  const teamIndex = teamMenuState.text === prompt ? teamMenuState.index : 0;
+  const teamOptionIndex = teamMatch?.suggestions.length
+    ? teamIndex % teamMatch.suggestions.length
+    : 0;
+  const insertTeamMention = useStableCallback((next: string) =>
+    applyPromptReplacement(0, prompt.length, next),
+  );
+  const assistMenuOpen = otherMenuOpen || teamMenuOpen;
   const assistAvailable =
     canOperateThread &&
     !!gitCwd &&
@@ -2958,6 +3059,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     <RuntimeModeLimitsTargetContext value={runtimeModeLimitsFor}>
       {assistAvailable && !composerControlsCollapsed && (
         <PromptOptimizePopover assist={assist} draft={prompt} />
+      )}
+      {props.teams && !composerControlsCollapsed && (
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost-muted"
+          title={gt`Agent Teams`}
+          aria-label={gt`Agent Teams`}
+          onClick={props.onOpenTeams}
+        >
+          <Users aria-hidden />
+        </Button>
       )}
       <ComposerControlsBar
         environmentId={environmentId}
@@ -3012,14 +3125,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // An open question owns the space above the composer. Only a machine problem,
   // which is why an answer could not go through, stays beside it.
   const replyTo = composerDraft?.replyTo ?? null;
-  // A send waits for compressing images, so they count as attached.
-  const holdsNoAttachedContext =
-    composerImages.length + composerFiles.length + allPreparingComposerImages.length === 0 &&
-    composerSendState.sendableTerminalContexts.length === 0 &&
-    composerPreviewAnnotations.length === 0 &&
-    composerReviewComments.length === 0 &&
-    composerThreadContexts.length === 0 &&
-    composerEnvironmentContexts.length === 0;
   const codexFeedbackOffered = selectedProvider === "codex" && multipleModelSelections === null;
   const commandRunsLocally = composerRunsDraftLocally({
     text: prompt,
@@ -4234,6 +4339,35 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       data-inline-prediction={assist.inlineCompletion ? true : undefined}
       onKeyDownCapture={(event) => {
         if (
+          teamMenuOpen &&
+          teamMatch &&
+          !event.defaultPrevented &&
+          !event.nativeEvent.isComposing &&
+          !event.altKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          isElementOfAnyWindow(event.target) &&
+          event.target.closest('[data-testid="composer-editor"]')
+        ) {
+          const count = teamMatch.suggestions.length;
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            setTeamMenuState({
+              text: prompt,
+              index: (teamOptionIndex + (event.key === "ArrowDown" ? 1 : count - 1)) % count,
+              dismissed: false,
+            });
+          } else if (event.key === "Escape") {
+            setTeamMenuState({ text: prompt, index: 0, dismissed: true });
+          } else if (event.key === "Enter") {
+            const item = teamMatch.suggestions[teamOptionIndex];
+            if (item) insertTeamMention(applyExplicitInvocation(prompt, teamMatch.query, item));
+          } else return;
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        if (
           !assistAvailable ||
           assistMenuOpen ||
           event.defaultPrevented ||
@@ -4516,6 +4650,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     : composerMenuEmptyState
                   : ""}
               </div>
+              {teamMenuOpen && props.teams && (
+                <ComposerCommandMenuLayer anchor={composerMenuAnchor}>
+                  <TeamExplicitInvokeMenu
+                    listId={composerSuggestionListId}
+                    teams={props.teams.teams}
+                    text={prompt}
+                    highlightedIndex={teamOptionIndex}
+                    onInsert={insertTeamMention}
+                  />
+                </ComposerCommandMenuLayer>
+              )}
               <DeferredComposerCommandMenuLayer
                 open={composerSuggestionsVisible}
                 anchor={composerMenuAnchor}
@@ -4572,12 +4717,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     }
                     suggestionListId={composerSuggestionListId}
                     activeSuggestionId={
-                      composerSuggestionListVisible && activeComposerMenuItem
-                        ? composerSuggestionOptionId(
-                            composerSuggestionListId,
-                            activeComposerMenuItem.id,
-                          )
-                        : undefined
+                      teamMenuOpen
+                        ? `${composerSuggestionListId}-team-${teamOptionIndex}`
+                        : composerSuggestionListVisible && activeComposerMenuItem
+                          ? composerSuggestionOptionId(
+                              composerSuggestionListId,
+                              activeComposerMenuItem.id,
+                            )
+                          : undefined
                     }
                     editorRef={composerEditorRef}
                     richTextEnabled={settings.composerRichTextEnabled}

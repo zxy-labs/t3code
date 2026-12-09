@@ -55,6 +55,8 @@ import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
 import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
+import { TeamRunInlineCard } from "./teams/TeamRunInlineCard";
+import { useAgentTeams } from "./teams/useAgentTeams";
 import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
 import {
   filterNonRolledBackSubagentShells,
@@ -2002,6 +2004,14 @@ export default function ChatView(props: ChatViewProps) {
   };
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const backgroundThread = use(BackgroundThreadContext);
+  const teamsAvailable = !!activeThreadRef && canOperateThread && !embedded && !backgroundThread;
+  const teams = useAgentTeams({ environmentId: teamsAvailable ? environmentId : null, threadId });
+  const openTeams = useStableCallback(() => {
+    if (activeThreadRef) useRightPanelStore.getState().open(activeThreadRef, "agent-teams");
+  });
+  const openTeamChild = useStableCallback((childId: ThreadId) => {
+    if (activeThreadRef) useRightPanelStore.getState().openThread(activeThreadRef, childId);
+  });
   const ownerDocument = useOwnerWindow().document;
   const scriptKeybindings =
     useAtomValue(serverEnvironment.configValueAtom(environmentId))?.keybindings ??
@@ -3829,6 +3839,19 @@ export default function ChatView(props: ChatViewProps) {
 
   const rightPanelContent = activeThreadRef ? (
     <RightPanelSurfaceContent
+      teamPanel={
+        teamsAvailable
+          ? {
+              controller: teams,
+              environmentId,
+              providers: providerStatuses,
+              ...(isServerThread ? { parentThreadId: threadId } : {}),
+              ...(activeProject ? { projectId: activeProject.id } : {}),
+              ...(activeWorkspaceRoot ? { cwd: activeWorkspaceRoot } : {}),
+              onOpenChildThread: openTeamChild,
+            }
+          : null
+      }
       surface={renderedRightPanelSurface}
       activeSurfaceId={activeRightPanelSurface?.id ?? null}
       threadRef={activeThreadRef}
@@ -4233,6 +4256,11 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
+                    {teamsAvailable && teams.activeRun && (
+                      <div className="mb-2">
+                        <TeamRunInlineCard run={teams.activeRun} onOpen={openTeams} />
+                      </div>
+                    )}
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
@@ -4267,6 +4295,8 @@ export default function ChatView(props: ChatViewProps) {
                             ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer
+                                teams={teamsAvailable ? teams : null}
+                                onOpenTeams={openTeams}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}
@@ -4709,6 +4739,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddFiles={addFilesSurfaceStable}
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
+          onAddAgentTeams={teamsAvailable ? openTeams : undefined}
           onAddDesignCanvas={
             isServerThread && activeThreadRef && canOperatePreview && canOperateTerminal
               ? () => useRightPanelStore.getState().open(activeThreadRef, "design-canvas")

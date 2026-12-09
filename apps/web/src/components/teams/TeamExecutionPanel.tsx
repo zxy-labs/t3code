@@ -53,10 +53,23 @@ export interface TeamExecutionPanelProps {
 }
 
 export function TeamExecutionPanel(props: TeamExecutionPanelProps) {
-  const owned = useAgentTeams({
-    environmentId: props.controller === undefined ? props.environmentId : null,
+  return props.controller ? (
+    <TeamPanelContent {...props} controller={props.controller} />
+  ) : (
+    <StandaloneTeamPanel {...props} />
+  );
+}
+
+function StandaloneTeamPanel(props: TeamExecutionPanelProps) {
+  const controller = useAgentTeams({
+    environmentId: props.environmentId,
+    threadId: props.parentThreadId,
   });
-  const controller = props.controller ?? owned;
+  return <TeamPanelContent {...props} controller={controller} />;
+}
+
+function TeamPanelContent(props: TeamExecutionPanelProps & { controller: AgentTeamsController }) {
+  const { controller } = props;
   const gt = useGT();
   const resolve = useMessages();
   const nowMs = useNowSecond();
@@ -109,7 +122,7 @@ export function TeamExecutionPanel(props: TeamExecutionPanelProps) {
       className="flex h-full min-h-0 flex-col bg-background text-foreground"
       data-slot="team-execution-panel"
     >
-      <header className="relative z-10 flex flex-col gap-2 border-b p-3">
+      <header className="relative z-10 flex flex-col gap-2.5 border-b border-border/70 bg-card p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1">
             <TeamChoiceSelect
@@ -184,21 +197,24 @@ export function TeamExecutionPanel(props: TeamExecutionPanelProps) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            size="sm"
             disabled={objective.trim().length === 0 || controller.busy || !controller.connected}
             onClick={start}
           >
             <T>Start team</T>
           </Button>
-          {run === null ? null : (
-            <TeamChoiceSelect
-              label={gt`Run history`}
-              options={controller.runs.map((item) => ({
-                value: item.runId,
-                caption: item.objective,
-              }))}
-              value={controller.selectedRunId ?? run.runId}
-              onChange={(value) => controller.selectRun(value)}
-            />
+          {controller.runs.length === 0 ? null : (
+            <div className="min-w-32 flex-1">
+              <TeamChoiceSelect
+                label={gt`Run history`}
+                options={controller.runs.map((item) => ({
+                  value: item.runId,
+                  caption: item.objective,
+                }))}
+                value={controller.selectedRunId ?? ""}
+                onChange={(value) => controller.selectRun(value)}
+              />
+            </div>
           )}
         </div>
       </header>

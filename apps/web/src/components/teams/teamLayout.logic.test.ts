@@ -23,6 +23,7 @@ import {
   memberElapsedLabel,
   mergeTeamRuns,
   normalizeTeamDraft,
+  resolveInvocationTarget,
   slugifyTeamName,
   teamDraftIssue,
   teamRunProgress,
@@ -175,6 +176,28 @@ describe("explicit team invocation", () => {
       "Code Reviewer",
     ]);
     expect(explicitInvocationSuggestions("@agent:quiet", teams)?.suggestions).toEqual([]);
+  });
+
+  it("routes a selected member of a cloned team to its own run", () => {
+    const clone = {
+      ...definition([{ ...architect, id: "clone-architect" }]),
+      id: "clone",
+      slug: "clone",
+    };
+    const catalog = [...teams, clone];
+    const suggestion = explicitInvocationSuggestions("@agent:architect", catalog)?.suggestions.at(
+      -1,
+    );
+    expect(suggestion?.insert).toBe("@agent:clone-architect ");
+    expect(
+      resolveInvocationTarget(
+        { kind: "agent", target: "clone-architect", prompt: "Review" },
+        catalog,
+      ),
+    ).toEqual({ teamId: "clone", explicitMemberId: "clone-architect" });
+    expect(
+      resolveInvocationTarget({ kind: "agent", target: "quiet", prompt: "Review" }, catalog),
+    ).toBeNull();
   });
 
   it("replaces only the mention being typed", () => {
