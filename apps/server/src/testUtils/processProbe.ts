@@ -1,9 +1,11 @@
 import * as NodeNet from "node:net";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 
 export const makeProcessProbe = Effect.gen(function* () {
+  const platform = yield* HostProcess.Platform;
   const started = yield* Deferred.make<number>();
   const exited = yield* Deferred.make<void>();
   const sockets = new Set<NodeNet.Socket>();
@@ -18,6 +20,14 @@ export const makeProcessProbe = Effect.gen(function* () {
           Deferred.doneUnsafe(started, Effect.succeed(pid));
         }
       }
+    });
+    socket.once("error", (error: NodeJS.ErrnoException) => {
+      // Killing the fixture on Windows can reset its connection before the close event.
+      if (platform === "win32" && error.code === "ECONNRESET" && Deferred.isDoneUnsafe(started)) {
+        return;
+      }
+      Deferred.doneUnsafe(started, Effect.die(error));
+      Deferred.doneUnsafe(exited, Effect.die(error));
     });
     socket.on("close", () => {
       sockets.delete(socket);

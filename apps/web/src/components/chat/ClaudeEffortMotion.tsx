@@ -215,7 +215,7 @@ export function ClaudeEffortMotion({
     if (!leaving || !node) return;
     const animate = !reducedMotion && !node.closest('[data-disabled="true"]');
     const fade = node.animate(
-      { opacity: [getComputedStyle(node).opacity, 0] },
+      { opacity: [getComputedStyle(node).opacity, "0"] },
       { duration: animate ? 85 : 0, fill: animate ? "forwards" : "none" },
     );
     fade.onfinish = () => showLatest(animate);
