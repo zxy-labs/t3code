@@ -11054,8 +11054,6 @@
     " недоступен в этом треде. Начните новый тред, чтобы сменить провайдера."
   ],
   "23272f8283b03525": "Поиск моделей...",
-  "7c8d8879807f87f4": "Свернуть",
-  "31339673e5f0d894": "Показать ещё",
   "15d6b137becbec62": "Недоступно",
   "0b22b1c734847fe6": [
     [
@@ -17094,7 +17092,12 @@
     [
       "count",
       "plural",
-      { "few": "секунды", "many": "секунд", "one": "секунда", "other": "секунды" }
+      {
+        "few": "секунды",
+        "many": "секунд",
+        "one": "секунда",
+        "other": "секунды"
+      }
     ]
   ],
   "ec045fc4902f8611": "Интервал проверки провайдеров",
@@ -25068,5 +25071,62 @@
   "020d18c320e5dd3f": "Переместить вниз",
   "f706aecb14cff5d5": ["Ввод: ", ["tokens"], ", ", ["cached"], " из кэша"],
   "4dfea773d58f15a8": ["Ввод: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Вывод: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Вывод: ", ["tokens"]],
+  "3f48622f8427c118": "Reasoning Effort",
+  "57f0a5f7aa270d48": "Thought Level",
+  "8415e6cebf66fb0c": "Cyber Access",
+  "4235b2df6045932e": "Service Tier",
+  "237a95cad30617e4": "Fast Mode",
+  "553a807432c536e0": "Context Window",
+  "2be00fcfdfe307cc": "Thinking",
+  "f5d25b484c45e74f": "Mode",
+  "d91c87906a6831d8": "Session Mode",
+  "cc4c0e6bf0b32dc2": "Непрерывный",
+  "5474603cad54e7d0": "Ultrafast",
+  "38544b9cd39a74a3": "Standard",
+  "bef7c8feee1d4a82": "Daybreak Blue",
+  "18e9d0a791121784": "Daybreak Red",
+  "13e08f2e2f45dc4c": "None",
+  "e295a894d2358baf": "Off",
+  "7e657520719d0ad3": "Minimal",
+  "13f6ec0ead78aa2b": "Extra Low",
+  "2e428a61d9a8d48b": "Low",
+  "e013e361c38a9916": "Medium",
+  "8c00d10de59501b4": "High",
+  "d277f1bb54cd06f8": "Extra High",
+  "4948f09be3472181": "Max",
+  "76c518bf5793887a": "Ultra",
+  "556b26121e738d34": "Default",
+  "50661cb632d3aa32": "Standard",
+  "377e818bbbb23821": "Auto",
+  "2f591cca08a57378": "Adaptive",
+  "111022eef7175027": "Unknown",
+  "99d9293272bb8351": "2x speed, increased usage",
+  "120ba6543f19ea4a": "Even faster, more expensive",
+  "c176a39ddc135bb3": "xhigh effort plus multi-agent workflow orchestration",
+  "22e294baf0c8c299": "Удерживайте для включения",
+  "69f74cc3aa47fb4b": "Быстрее",
+  "c3de7cbbdf747716": "Глубже",
+  "ce20dc32ae11afab": "Вернуться к прежнему уровню рассуждения",
+  "45fce5905acd9d86": "Нажмите или перетащите вправо и удерживайте, чтобы включить режим «Непрерывный»",
+  "79c69452924d4eb9": "Стандартная скорость ответа",
+  "00f726b9364527ec": "Скорость модели",
+  "568020eaad8533c7": "Отпустите для отмены",
+  "2b8baf3f83438a27": "Быстрее расходует лимит",
+  "e40fae9c1d121ddc": ["Speed: ", ["speed"]],
+  "0270e90267d61306": "Done",
+  "c626093c57d662d0": "Погладить кота",
+  "b33170f529f000d0": "Этот компьютер",
+  "c36c23be384f23a0": "Спросите о чём угодно",
+  "aed7995441d9e6e3": [
+    "Что вы хотите создать в проекте ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
+  ],
+  "7396d44bd1e6a2d7": "Clear search",
+  "189f0ba3e3edc4ca": "Search results",
+  "04d2c341dbf608ed": "Workspace navigation"
 }

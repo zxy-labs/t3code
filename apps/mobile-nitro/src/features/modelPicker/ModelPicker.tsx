@@ -1,5 +1,9 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
+import {
+  localizeProviderOptionChoiceLabel,
+  localizeProviderOptionLabel,
+} from "@t3tools/client-runtime/model-traits";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { resolveUnstartedThreadModelSelection } from "@t3tools/client-runtime/state/unstarted-thread-model";
 import {
@@ -179,9 +183,13 @@ export function useModelSummary(ref: ThreadRef) {
   const { current, selection } = useThreadPicks(ref);
   const effort = descriptor(optionDescriptors(current, selection), "effort");
   const effortValue = getProviderOptionCurrentValue(effort, selection);
-  const effortLabel =
+  const effortOption =
     effort?.type === "select"
-      ? effort.options.find((option) => option.id === effortValue)?.label
+      ? effort.options.find((option) => option.id === effortValue)
+      : undefined;
+  const effortLabel =
+    effort?.type === "select" && effortOption
+      ? localizeProviderOptionChoiceLabel(effort, effortOption, m)
       : undefined;
   return {
     driver: current?.driver ?? null,
@@ -521,17 +529,19 @@ function OptionsCardView(props: { readonly state: OptionsState; readonly bottomI
       const selectedValue = getProviderOptionCurrentValue(item, state.selection) as
         | string
         | undefined;
-      const valueLabel =
-        item.options.find((option) => option.id === selectedValue)?.label ?? selectedValue ?? "";
+      const selectedOption = item.options.find((option) => option.id === selectedValue);
+      const valueLabel = selectedOption
+        ? localizeProviderOptionChoiceLabel(item, selectedOption, m)
+        : (selectedValue ?? "");
       rows.push({
         key: `select:${item.id}`,
         node: (
           <OptionMenuRow
-            label={item.label}
+            label={localizeProviderOptionLabel(item, m)}
             value={valueLabel}
             items={item.options.map((option) => ({
               id: option.id,
-              title: option.label,
+              title: localizeProviderOptionChoiceLabel(item, option, m),
               on: option.id === selectedValue,
             }))}
             onSelect={(id) => actions?.current.setOption(item.id, id)}
@@ -544,7 +554,7 @@ function OptionsCardView(props: { readonly state: OptionsState; readonly bottomI
         key: `bool:${item.id}`,
         node: (
           <OptionToggleRow
-            label={item.label}
+            label={localizeProviderOptionLabel(item, m)}
             value={value}
             onChange={(next) => actions?.current.setOption(item.id, next)}
           />

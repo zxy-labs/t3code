@@ -173,6 +173,7 @@ export function ProjectActionsSettings() {
   return (
     <SettingsSection
       id="project-actions"
+      hideTitle={!isEnvironmentScope}
       title={isEnvironmentScope ? gt`Default actions` : gt`Actions`}
       description={
         isEnvironmentScope

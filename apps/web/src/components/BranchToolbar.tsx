@@ -14,7 +14,14 @@ import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { m as resolveMessage } from "../i18n/messages";
-import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
+import {
+  EllipsisIcon,
+  FolderGit2Icon,
+  FolderGitIcon,
+  FolderIcon,
+  PlusIcon,
+  ScaleIcon,
+} from "lucide-react";
 import {
   Fragment,
   type Ref,
@@ -35,6 +42,7 @@ import {
   useSetEnvironmentPinned,
 } from "../hooks/useEnvironmentPin";
 import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
+import { useIsCodexTheme } from "../hooks/useTheme";
 import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
@@ -84,6 +92,7 @@ import {
   MenuTrigger,
 } from "./ui/menu";
 import { Separator } from "./ui/separator";
+import { Popover, PopoverPopup, PopoverTrigger } from "./ui/popover";
 import { MiddleTruncate } from "./ui/middle-truncate";
 import { ComposerSurface } from "./chat/ComposerSurface";
 import { useComposerMenuProps } from "./chat/composerEventScope";
@@ -101,6 +110,7 @@ export interface BranchToolbarHandle {
 }
 
 interface BranchToolbarProps {
+  welcomeProject?: { picker: ReactNode; isScratch: boolean };
   layout?: "composer" | "panel";
   panelSection?: "all" | "workspace" | "branch";
   forceNewWorktree?: boolean;
@@ -684,6 +694,7 @@ function useLabelsOverflow(): readonly [
 }
 
 export const BranchToolbar = memo(function BranchToolbar({
+  welcomeProject,
   layout = "composer",
   panelSection = "all",
   forceNewWorktree = false,
@@ -712,6 +723,9 @@ export const BranchToolbar = memo(function BranchToolbar({
   trailing,
 }: BranchToolbarProps) {
   const m = useMessages();
+  const isCodexTheme = useIsCodexTheme();
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const hasWelcomeWorkspace = welcomeProject && !welcomeProject.isScratch && showGitControls;
   const branchSelectorRef = useRef<BranchToolbarBranchSelectorHandle>(null);
   const threadRef = scopeThreadRef(environmentId, threadId);
   const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
@@ -747,7 +761,10 @@ export const BranchToolbar = memo(function BranchToolbar({
   useImperativeHandle(
     ref,
     () => ({
-      openBranchPicker: () => branchSelectorRef.current?.open(),
+      openBranchPicker: () => {
+        if (hasWelcomeWorkspace && showBranchControls) setWorkspaceOpen(true);
+        branchSelectorRef.current?.open();
+      },
       usePreviousWorktree: () => {
         if (!showGitControls || !canUsePreviousWorktree || !previousWorktreeSeed) return;
         onUsePreviousWorktree();
@@ -756,6 +773,8 @@ export const BranchToolbar = memo(function BranchToolbar({
     }),
     [
       canUsePreviousWorktree,
+      hasWelcomeWorkspace,
+      showBranchControls,
       onComposerFocusRequest,
       onUsePreviousWorktree,
       previousWorktreeSeed,
@@ -773,10 +792,12 @@ export const BranchToolbar = memo(function BranchToolbar({
     availableEnvironments?.find((env) => env.environmentId === environmentId) ?? null;
   // Started threads get no handler but still show which machine they run on,
   // matching the strip visibility ChatView computes from the same inputs.
-  const showEnvironmentIndicator = shouldShowEnvironmentIndicator({
-    activeEnvironment: activeEnvironmentOption,
-    canPickEnvironment: hasMultipleEnvironments,
-  });
+  const showEnvironmentIndicator =
+    (isCodexTheme && activeEnvironmentOption !== null) ||
+    shouldShowEnvironmentIndicator({
+      activeEnvironment: activeEnvironmentOption,
+      canPickEnvironment: hasMultipleEnvironments,
+    });
   const [attachStrip, labelsOverflow] = useLabelsOverflow();
   const plainProjectBaseBranch = useWorktreeBaseBranch(activeProject ?? null);
 
@@ -840,13 +861,28 @@ export const BranchToolbar = memo(function BranchToolbar({
     );
   }
 
-  return (
+  const environmentSelector = showEnvironmentIndicator && availableEnvironments && (
+    <BranchToolbarEnvironmentSelector
+      codexWelcome={!!welcomeProject}
+      autoEnvironmentLabel={autoEnvironmentLabel}
+      onAutoEnvironment={onAutoEnvironment}
+      envLocked={envLocked}
+      environmentId={environmentId}
+      availableEnvironments={availableEnvironments}
+      {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
+      {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
+    />
+  );
+  const workspaceControls = (
     <ComposerSurface.ContextStrip
       ref={attachStrip}
       data-compact={labelsOverflow ? "" : undefined}
-      className={cn("gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground")}
+      className={cn(
+        "gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground",
+        welcomeProject && "px-0 pt-0 codex:px-0 codex:pt-0",
+      )}
     >
-      {showGitControls ? (
+      {showGitControls && !welcomeProject ? (
         <div className="contents @xl/composer-surface:hidden">
           <RunContextSelector
             forceNewWorktree={forceNewWorktree}
@@ -875,21 +911,13 @@ export const BranchToolbar = memo(function BranchToolbar({
         <div
           className={cn(
             "min-h-7 min-w-10 items-center gap-1 sm:min-h-6",
-            showGitControls ? "hidden @xl/composer-surface:flex" : "flex",
+            showGitControls && !welcomeProject ? "hidden @xl/composer-surface:flex" : "flex",
             "flex-1",
           )}
         >
-          {showEnvironmentIndicator && availableEnvironments && (
+          {!welcomeProject && environmentSelector && (
             <>
-              <BranchToolbarEnvironmentSelector
-                autoEnvironmentLabel={autoEnvironmentLabel}
-                onAutoEnvironment={onAutoEnvironment}
-                envLocked={envLocked}
-                environmentId={environmentId}
-                availableEnvironments={availableEnvironments}
-                {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
-                {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
-              />
+              {environmentSelector}
               {showGitControls ? (
                 <Separator
                   orientation="vertical"
@@ -910,6 +938,14 @@ export const BranchToolbar = memo(function BranchToolbar({
               previousWorktreeBranch={previousWorktreeSeed?.branch ?? null}
               onUsePreviousWorktree={onUsePreviousWorktree}
             />
+          ) : isCodexTheme && activeProject ? (
+            <span
+              data-composer-context-control
+              className="inline-flex h-6 min-w-0 items-center gap-1.5 px-1.5 text-xs text-muted-foreground"
+            >
+              <FolderIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <ComposerContextLabel>{activeProject.title}</ComposerContextLabel>
+            </span>
           ) : null}
         </div>
       ) : null}
@@ -954,5 +990,44 @@ export const BranchToolbar = memo(function BranchToolbar({
       )}
       {trailing}
     </ComposerSurface.ContextStrip>
+  );
+  if (!welcomeProject) return workspaceControls;
+
+  const workspaceButton = (
+    <ComposerControl
+      size="xs"
+      data-composer-shortcut={showGitControls ? "composer.workspace" : undefined}
+      aria-label={m(msg("Workspace"))}
+      onClick={
+        showGitControls
+          ? undefined
+          : (event) => showWorkspaceContextMenu(event, activeProject.workspaceRoot)
+      }
+    >
+      <EllipsisIcon className="size-3.5" aria-hidden />
+    </ComposerControl>
+  );
+  return (
+    <>
+      {environmentSelector}
+      {welcomeProject.picker}
+      {welcomeProject.isScratch ? null : showGitControls ? (
+        <Popover open={workspaceOpen} onOpenChange={setWorkspaceOpen}>
+          <PopoverTrigger render={workspaceButton} />
+          {/* The branch selector also resolves a new worktree's base while this popup is closed. */}
+          <PopoverPopup
+            keepMounted
+            side="top"
+            width="md"
+            padding="compact"
+            data-chat-composer-floating-layer="true"
+          >
+            {workspaceControls}
+          </PopoverPopup>
+        </Popover>
+      ) : (
+        workspaceButton
+      )}
+    </>
   );
 });

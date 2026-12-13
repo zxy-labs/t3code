@@ -233,23 +233,30 @@ export function SettingsSection({
   children: ReactNode;
 }) {
   const targetRef = useSettingsSearchTarget<HTMLElement>(sectionProps.id);
+  const showHeader = !hideTitle || Boolean(titleAction || headerAction);
 
   return (
     <section
       {...sectionProps}
       ref={targetRef}
       tabIndex={sectionProps.id ? -1 : sectionProps.tabIndex}
-      className={cn(!hideTitle && "space-y-2.5", className)}
+      className={cn(showHeader && "space-y-2.5", className)}
     >
-      {hideTitle ? (
+      {!showHeader ? (
         <h2 className="sr-only">{title}</h2>
       ) : (
         <div
           data-settings-scroll-target
-          className="flex min-h-7 flex-wrap items-start justify-between gap-x-4 gap-y-1 px-3 sm:px-4"
+          className="flex min-h-7 flex-wrap items-start justify-between gap-x-4 gap-y-1 px-3 sm:px-4 codex:px-0 codex:sm:px-0 codex:[[data-provider-detail]_&]:px-4"
         >
           <div className="flex min-w-0 items-center gap-1">
-            <h2 className="flex min-h-7 items-center gap-2 text-base font-semibold text-foreground">
+            <h2
+              className={
+                hideTitle
+                  ? "sr-only"
+                  : "flex min-h-7 items-center gap-2 text-base font-semibold text-foreground"
+              }
+            >
               {icon}
               {title}
             </h2>
@@ -259,11 +266,13 @@ export function SettingsSection({
             <div className="flex min-h-7 min-w-7 items-center justify-end">{headerAction}</div>
           ) : null}
           {description ? (
-            <p className="w-full text-xs text-muted-foreground">{description}</p>
+            <p className="w-full text-xs text-muted-foreground codex:text-sm codex:leading-5">
+              {description}
+            </p>
           ) : null}
         </div>
       )}
-      <SettingsGroup data-settings-scroll-target={hideTitle ? "" : undefined} variant={variant}>
+      <SettingsGroup data-settings-scroll-target={showHeader ? undefined : ""} variant={variant}>
         {children}
       </SettingsGroup>
     </section>
@@ -497,7 +506,7 @@ export function SettingsRow({
       data-slot="settings-row"
       className={cn(
         "group/settings-row @container/settings-row rounded-xl px-3 sm:px-4 aria-disabled:opacity-64 aria-disabled:[&_*]:text-muted-foreground",
-        children ? "pt-3 pb-1" : "py-3",
+        children ? "pt-3 pb-1 codex:sm:pt-4" : "py-3 codex:sm:py-4",
         className,
       )}
     >
@@ -525,7 +534,7 @@ export function SettingsRow({
             ) : null}
           </div>
           {description ? (
-            <p className="max-w-2xl text-pretty text-xs leading-normal text-muted-foreground">
+            <p className="max-w-2xl text-pretty text-xs leading-normal text-muted-foreground codex:text-sm codex:leading-5">
               {description}
             </p>
           ) : null}
@@ -720,11 +729,13 @@ export function SettingResetButton({
 export function SettingsPageContainer({
   children,
   className,
+  scopeAction,
   width = "readable",
   searchTargetFallbacks,
 }: {
   children: ReactNode;
   className?: string;
+  scopeAction?: ReactNode;
   width?: WorkspacePageWidth;
   searchTargetFallbacks?: Readonly<Record<string, string | undefined>>;
 }) {
@@ -754,8 +765,21 @@ export function SettingsPageContainer({
         className="topbar-scroll-fade scrollbar-gutter-both flex-1 overflow-y-auto"
         data-settings-page-scroll
       >
-        <WorkspacePageContainer width={width} className={cn("gap-8", className)}>
-          <SettingsScopeSentence />
+        <WorkspacePageContainer
+          width={width}
+          className={cn(
+            "gap-8 codex:max-w-(--settings-content-width) codex:sm:px-8 codex:pb-20",
+            className,
+          )}
+        >
+          {scopeAction ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <SettingsScopeSentence />
+              {scopeAction}
+            </div>
+          ) : (
+            <SettingsScopeSentence />
+          )}
           {children}
         </WorkspacePageContainer>
       </div>

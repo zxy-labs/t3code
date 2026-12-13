@@ -176,7 +176,7 @@ export function ApproveAgentSurface() {
       requireLevelChoice
       environmentLabel={environment?.label}
       footer={
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {environment ? (
             <Button
               size="sm"

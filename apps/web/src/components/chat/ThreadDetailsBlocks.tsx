@@ -17,6 +17,7 @@ import { createPortal } from "react-dom";
 import { usePortalContainer } from "../ui/portal-container";
 
 import { updateClientSettings } from "../../hooks/useSettings";
+import { useIsCodexTheme } from "../../hooks/useTheme";
 import { cn } from "../../lib/utils";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS } from "./threadDetailsPanelStyles";
@@ -49,6 +50,7 @@ export function ThreadDetailsBlocks(props: {
   const gt = useGT();
   const m = useMessages();
   const portalContainer = usePortalContainer();
+  const isCodexTheme = useIsCodexTheme();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -184,7 +186,7 @@ export function ThreadDetailsBlocks(props: {
                   <ThreadDetailsSection
                     headingId={`thread-details-${run[0]!.id}-group-heading`}
                     title={groupTitles[group]}
-                    showHeading={false}
+                    showHeading={isCodexTheme}
                     separated={false}
                   >
                     <div className="flex flex-col">{rows}</div>

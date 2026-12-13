@@ -25,7 +25,7 @@ function BranchMark({ joined }: { joined: boolean }) {
     <svg
       aria-hidden
       viewBox="0 0 120 72"
-      className="h-20 w-32 text-muted-foreground/60"
+      className="h-14 w-24 text-muted-foreground"
       fill="none"
       stroke="currentColor"
       strokeWidth={2}
@@ -86,7 +86,7 @@ export function PullRequestListEmptyState({
   const shownQuery = shortQuery(query);
   if (!hasProjects) {
     return (
-      <Empty>
+      <Empty size="compact">
         <BranchMark joined={false} />
         <EmptyHeader>
           <EmptyTitle>
@@ -117,7 +117,7 @@ export function PullRequestListEmptyState({
 
   if (query.length > 0) {
     return (
-      <Empty>
+      <Empty size="compact">
         <BranchMark joined={false} />
         <EmptyHeader>
           <EmptyTitle>
@@ -147,7 +147,7 @@ export function PullRequestListEmptyState({
   }
 
   return (
-    <Empty>
+    <Empty size="compact">
       <BranchMark joined={false} />
       <EmptyHeader>
         <EmptyTitle>{filtered ? gt`Nothing under these filters` : gt`No pull requests`}</EmptyTitle>

@@ -687,7 +687,7 @@ export function IssueDetailPanel({
         )}
         data-pull-request-summary-scroll
       >
-        <div className="px-4 pb-1">
+        <div className="px-4 pt-1 pb-3">
           <PullRequestDetailTitleRow className="h-7 gap-1 text-sm sm:text-xs">
             <span className="min-w-0 truncate font-medium text-muted-foreground">
               {detail.scope}
@@ -779,9 +779,9 @@ export function IssueDetailPanel({
               </Button>
             </form>
           ) : (
-            <PullRequestDetailTitleRow className="group mt-1 gap-1">
+            <PullRequestDetailTitleRow className="group mt-2 gap-2">
               <h2
-                className="min-w-0 flex-1 text-base font-semibold leading-snug"
+                className="min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight break-words"
                 dir={textDirection(detail.title)}
               >
                 {detail.title}

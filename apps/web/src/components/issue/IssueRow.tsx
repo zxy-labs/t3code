@@ -47,12 +47,12 @@ function IssueRowImpl({
   return (
     <div
       className={cn(
-        "flex items-center rounded-md [content-visibility:auto] [contain-intrinsic-block-size:56.5px]",
+        "flex items-center rounded-lg [content-visibility:auto] [contain-intrinsic-block-size:60.5px]",
         // The browser anchors scrolling on the selected row; a write that moves it to the top
         // would drag the list there with it.
         selected
           ? "bg-accent [overflow-anchor:none] forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
-          : "hover:bg-accent/60",
+          : "hover:bg-muted/60",
       )}
     >
       <button

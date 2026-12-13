@@ -12,8 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as GuestRouteImport } from './routes/guest'
+import { Route as EffortModeAstraRouteImport } from './routes/effort-mode-astra'
+import { Route as EffortM5RouteImport } from './routes/effort-m5'
+import { Route as EffortM4RouteImport } from './routes/effort-m4'
+import { Route as EffortM3RouteImport } from './routes/effort-m3'
+import { Route as EffortM2RouteImport } from './routes/effort-m2'
+import { Route as EffortM1RouteImport } from './routes/effort-m1'
 import { Route as ConnectAgentRouteImport } from './routes/connect-agent'
 import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as ClaudeEffortSliderRouteImport } from './routes/claude-effort-slider'
+import { Route as ClaudeEffortProRouteImport } from './routes/claude-effort-pro'
+import { Route as ClaudeEffortPersistentRouteImport } from './routes/claude-effort-persistent'
 import { Route as ApproveAgentRouteImport } from './routes/approve-agent'
 import { Route as ChatRouteImport } from './routes/_chat'
 import { Route as ChatIndexRouteImport } from './routes/_chat.index'
@@ -72,6 +81,36 @@ const GuestRoute = GuestRouteImport.update({
   path: '/guest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EffortModeAstraRoute = EffortModeAstraRouteImport.update({
+  id: '/effort-mode-astra',
+  path: '/effort-mode-astra',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EffortM5Route = EffortM5RouteImport.update({
+  id: '/effort-m5',
+  path: '/effort-m5',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EffortM4Route = EffortM4RouteImport.update({
+  id: '/effort-m4',
+  path: '/effort-m4',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EffortM3Route = EffortM3RouteImport.update({
+  id: '/effort-m3',
+  path: '/effort-m3',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EffortM2Route = EffortM2RouteImport.update({
+  id: '/effort-m2',
+  path: '/effort-m2',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EffortM1Route = EffortM1RouteImport.update({
+  id: '/effort-m1',
+  path: '/effort-m1',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConnectAgentRoute = ConnectAgentRouteImport.update({
   id: '/connect-agent',
   path: '/connect-agent',
@@ -80,6 +119,21 @@ const ConnectAgentRoute = ConnectAgentRouteImport.update({
 const ConnectRoute = ConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaudeEffortSliderRoute = ClaudeEffortSliderRouteImport.update({
+  id: '/claude-effort-slider',
+  path: '/claude-effort-slider',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaudeEffortProRoute = ClaudeEffortProRouteImport.update({
+  id: '/claude-effort-pro',
+  path: '/claude-effort-pro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaudeEffortPersistentRoute = ClaudeEffortPersistentRouteImport.update({
+  id: '/claude-effort-persistent',
+  path: '/claude-effort-persistent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApproveAgentRoute = ApproveAgentRouteImport.update({
@@ -304,8 +358,17 @@ const ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof ChatIndexRoute
   '/approve-agent': typeof ApproveAgentRoute
+  '/claude-effort-persistent': typeof ClaudeEffortPersistentRoute
+  '/claude-effort-pro': typeof ClaudeEffortProRoute
+  '/claude-effort-slider': typeof ClaudeEffortSliderRoute
   '/connect': typeof ConnectRoute
   '/connect-agent': typeof ConnectAgentRoute
+  '/effort-m1': typeof EffortM1Route
+  '/effort-m2': typeof EffortM2Route
+  '/effort-m3': typeof EffortM3Route
+  '/effort-m4': typeof EffortM4Route
+  '/effort-m5': typeof EffortM5Route
+  '/effort-mode-astra': typeof EffortModeAstraRoute
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
@@ -351,8 +414,17 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/approve-agent': typeof ApproveAgentRoute
+  '/claude-effort-persistent': typeof ClaudeEffortPersistentRoute
+  '/claude-effort-pro': typeof ClaudeEffortProRoute
+  '/claude-effort-slider': typeof ClaudeEffortSliderRoute
   '/connect': typeof ConnectRoute
   '/connect-agent': typeof ConnectAgentRoute
+  '/effort-m1': typeof EffortM1Route
+  '/effort-m2': typeof EffortM2Route
+  '/effort-m3': typeof EffortM3Route
+  '/effort-m4': typeof EffortM4Route
+  '/effort-m5': typeof EffortM5Route
+  '/effort-mode-astra': typeof EffortModeAstraRoute
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
@@ -401,8 +473,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_chat': typeof ChatRouteWithChildren
   '/approve-agent': typeof ApproveAgentRoute
+  '/claude-effort-persistent': typeof ClaudeEffortPersistentRoute
+  '/claude-effort-pro': typeof ClaudeEffortProRoute
+  '/claude-effort-slider': typeof ClaudeEffortSliderRoute
   '/connect': typeof ConnectRoute
   '/connect-agent': typeof ConnectAgentRoute
+  '/effort-m1': typeof EffortM1Route
+  '/effort-m2': typeof EffortM2Route
+  '/effort-m3': typeof EffortM3Route
+  '/effort-m4': typeof EffortM4Route
+  '/effort-m5': typeof EffortM5Route
+  '/effort-mode-astra': typeof EffortModeAstraRoute
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
@@ -452,8 +533,17 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/approve-agent'
+    | '/claude-effort-persistent'
+    | '/claude-effort-pro'
+    | '/claude-effort-slider'
     | '/connect'
     | '/connect-agent'
+    | '/effort-m1'
+    | '/effort-m2'
+    | '/effort-m3'
+    | '/effort-m4'
+    | '/effort-m5'
+    | '/effort-mode-astra'
     | '/guest'
     | '/pair'
     | '/welcome'
@@ -499,8 +589,17 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/approve-agent'
+    | '/claude-effort-persistent'
+    | '/claude-effort-pro'
+    | '/claude-effort-slider'
     | '/connect'
     | '/connect-agent'
+    | '/effort-m1'
+    | '/effort-m2'
+    | '/effort-m3'
+    | '/effort-m4'
+    | '/effort-m5'
+    | '/effort-mode-astra'
     | '/guest'
     | '/pair'
     | '/welcome'
@@ -548,8 +647,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_chat'
     | '/approve-agent'
+    | '/claude-effort-persistent'
+    | '/claude-effort-pro'
+    | '/claude-effort-slider'
     | '/connect'
     | '/connect-agent'
+    | '/effort-m1'
+    | '/effort-m2'
+    | '/effort-m3'
+    | '/effort-m4'
+    | '/effort-m5'
+    | '/effort-mode-astra'
     | '/guest'
     | '/pair'
     | '/welcome'
@@ -598,8 +706,17 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   ChatRoute: typeof ChatRouteWithChildren
   ApproveAgentRoute: typeof ApproveAgentRoute
+  ClaudeEffortPersistentRoute: typeof ClaudeEffortPersistentRoute
+  ClaudeEffortProRoute: typeof ClaudeEffortProRoute
+  ClaudeEffortSliderRoute: typeof ClaudeEffortSliderRoute
   ConnectRoute: typeof ConnectRoute
   ConnectAgentRoute: typeof ConnectAgentRoute
+  EffortM1Route: typeof EffortM1Route
+  EffortM2Route: typeof EffortM2Route
+  EffortM3Route: typeof EffortM3Route
+  EffortM4Route: typeof EffortM4Route
+  EffortM5Route: typeof EffortM5Route
+  EffortModeAstraRoute: typeof EffortModeAstraRoute
   GuestRoute: typeof GuestRoute
   PairRoute: typeof PairRoute
   WelcomeRoute: typeof WelcomeRoute
@@ -630,6 +747,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/effort-mode-astra': {
+      id: '/effort-mode-astra'
+      path: '/effort-mode-astra'
+      fullPath: '/effort-mode-astra'
+      preLoaderRoute: typeof EffortModeAstraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/effort-m5': {
+      id: '/effort-m5'
+      path: '/effort-m5'
+      fullPath: '/effort-m5'
+      preLoaderRoute: typeof EffortM5RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/effort-m4': {
+      id: '/effort-m4'
+      path: '/effort-m4'
+      fullPath: '/effort-m4'
+      preLoaderRoute: typeof EffortM4RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/effort-m3': {
+      id: '/effort-m3'
+      path: '/effort-m3'
+      fullPath: '/effort-m3'
+      preLoaderRoute: typeof EffortM3RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/effort-m2': {
+      id: '/effort-m2'
+      path: '/effort-m2'
+      fullPath: '/effort-m2'
+      preLoaderRoute: typeof EffortM2RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/effort-m1': {
+      id: '/effort-m1'
+      path: '/effort-m1'
+      fullPath: '/effort-m1'
+      preLoaderRoute: typeof EffortM1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/connect-agent': {
       id: '/connect-agent'
       path: '/connect-agent'
@@ -642,6 +801,27 @@ declare module '@tanstack/react-router' {
       path: '/connect'
       fullPath: '/connect'
       preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claude-effort-slider': {
+      id: '/claude-effort-slider'
+      path: '/claude-effort-slider'
+      fullPath: '/claude-effort-slider'
+      preLoaderRoute: typeof ClaudeEffortSliderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claude-effort-pro': {
+      id: '/claude-effort-pro'
+      path: '/claude-effort-pro'
+      fullPath: '/claude-effort-pro'
+      preLoaderRoute: typeof ClaudeEffortProRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claude-effort-persistent': {
+      id: '/claude-effort-persistent'
+      path: '/claude-effort-persistent'
+      fullPath: '/claude-effort-persistent'
+      preLoaderRoute: typeof ClaudeEffortPersistentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/approve-agent': {
@@ -1039,8 +1219,17 @@ const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRouteWithChildren,
   ApproveAgentRoute: ApproveAgentRoute,
+  ClaudeEffortPersistentRoute: ClaudeEffortPersistentRoute,
+  ClaudeEffortProRoute: ClaudeEffortProRoute,
+  ClaudeEffortSliderRoute: ClaudeEffortSliderRoute,
   ConnectRoute: ConnectRoute,
   ConnectAgentRoute: ConnectAgentRoute,
+  EffortM1Route: EffortM1Route,
+  EffortM2Route: EffortM2Route,
+  EffortM3Route: EffortM3Route,
+  EffortM4Route: EffortM4Route,
+  EffortM5Route: EffortM5Route,
+  EffortModeAstraRoute: EffortModeAstraRoute,
   GuestRoute: GuestRoute,
   PairRoute: PairRoute,
   WelcomeRoute: WelcomeRoute,

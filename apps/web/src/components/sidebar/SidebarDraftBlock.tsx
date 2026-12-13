@@ -14,12 +14,18 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
+import type { EnvironmentId, ModelSelection, ThreadId } from "@t3tools/contracts";
+import { formatModelSlugName } from "@t3tools/shared/model";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useShallow } from "zustand/react/shallow";
 import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useTerminalLabelsByThreadKey } from "~/state/terminalSessions";
+import { shouldShowInstanceBadge } from "../../providerInstances";
+import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
 import { resolveSidebarRowAccessibility } from "../Sidebar.logic";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import {
@@ -35,6 +41,7 @@ import {
   JUMP_HINT_SLOT_CLASS_NAME,
   JumpHintBadge,
   sidebarCardHeightRem,
+  type SidebarProviderEntry,
 } from "./SidebarThreadRow";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { resolveSidebarRowLines, type SidebarRowLayout } from "./sidebarRowLayout";
@@ -79,6 +86,60 @@ const EMPTY_COMPOSER_PARTS = {
 const EMPTY_ENVIRONMENT_IDS: ReadonlyArray<EnvironmentId> = [];
 const EMPTY_WANTED_THREAD_KEYS: ReadonlySet<string> = new Set();
 const EMPTY_PROJECTS: ReadonlyArray<EnvironmentProject> = [];
+const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
+
+function resolveDraftDisplayModel(input: {
+  session: DraftSessionState;
+  project: EnvironmentProject | null;
+  liveComposer: ComposerThreadDraftState | null;
+  serverConfig: EnvironmentServerConfig | undefined;
+  providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
+}): {
+  providerEntry: SidebarProviderEntry | null;
+  showInstanceBadge: boolean;
+  modelLabel: string | null;
+} {
+  const { session, project, liveComposer, serverConfig, providerEntryByInstanceId } = input;
+  const draftSelection: ModelSelection | undefined =
+    (liveComposer?.activeProvider
+      ? liveComposer.modelSelectionByProvider[liveComposer.activeProvider]
+      : undefined) ?? Object.values(liveComposer?.modelSelectionByProvider ?? {})[0];
+  const projectDefault = serverConfig
+    ? resolveProjectSettings(serverConfig.settings, session.projectId, project ?? undefined)
+        .settings.defaultModelSelection
+    : null;
+  const serverDefault = serverConfig?.settings.defaultModelSelection ?? null;
+  const selection = draftSelection ?? projectDefault ?? serverDefault;
+
+  let providerEntry =
+    selection !== null ? (providerEntryByInstanceId.get(selection.instanceId) ?? null) : null;
+  let modelSlug = selection?.model ?? null;
+
+  if (providerEntry === null) {
+    const firstEntry = [...providerEntryByInstanceId.values()][0] ?? null;
+    if (firstEntry) {
+      providerEntry = firstEntry;
+      modelSlug ??=
+        firstEntry.models.find((model) => model.isDefault)?.slug ??
+        firstEntry.models[0]?.slug ??
+        null;
+    }
+  }
+
+  if (modelSlug === null) {
+    return { providerEntry, showInstanceBadge: false, modelLabel: null };
+  }
+
+  const selectedModel = providerEntry?.models.find((model) => model.slug === modelSlug);
+  const modelLabel = selectedModel
+    ? getTriggerDisplayModelName(selectedModel, providerEntry?.driverKind)
+    : formatModelSlugName(modelSlug);
+  const showInstanceBadge =
+    providerEntry !== null &&
+    shouldShowInstanceBadge(providerEntry, providerEntryByInstanceId.values());
+
+  return { providerEntry, showInstanceBadge, modelLabel };
+}
 
 /** Terminal labels for draft threads; an unsent draft stays listed while it has a terminal. */
 export function useDraftTerminalLabels(): ReadonlyMap<string, string> {
@@ -129,6 +190,9 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   project: ProjectFaviconProject | null;
   projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
   projectDisplayName: string | null;
+  providerEntry: SidebarProviderEntry | null;
+  showInstanceBadge: boolean;
+  modelLabel: string | null;
   isActive: boolean;
   jumpLabel: string | null;
   cardHeight: string;
@@ -229,7 +293,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
         onKeyDown={handleKeyDown}
       >
         <div
-          className="relative z-10 h-(--sidebar-card-height) px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)"
+          className="relative z-10 min-h-(--sidebar-card-height) px-(--sidebar-row-content-inset) py-(--sidebar-content-inset) codex:px-3"
           style={{ "--sidebar-card-height": props.cardHeight } as CSSProperties}
         >
           <div className="flex h-5 min-w-0 items-center gap-1.5">
@@ -279,6 +343,26 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
           >
             {preview}
           </div>
+          {props.modelLabel ? (
+            <div
+              data-sidebar-draft-model=""
+              className="mt-1 flex min-h-4 min-w-0 items-center gap-1.5 text-secondary-label text-xs codex:text-sidebar-muted-foreground"
+            >
+              {props.providerEntry ? (
+                <ProviderInstanceIcon
+                  driverKind={props.providerEntry.driverKind}
+                  displayName={props.providerEntry.displayName}
+                  accentColor={props.providerEntry.accentColor}
+                  acpRegistryAgentId={props.providerEntry.acpRegistryAgentId}
+                  acpRegistryIconUrl={props.providerEntry.acpRegistryIconUrl}
+                  showBadge={props.showInstanceBadge}
+                  size="compact"
+                  iconClassName="opacity-65"
+                />
+              ) : null}
+              <span className="min-w-0 truncate">{props.modelLabel}</span>
+            </div>
+          ) : null}
         </div>
       </div>
     </li>
@@ -347,6 +431,10 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   projectByKey: ReadonlyMap<string, EnvironmentProject>;
   projectIconFallbacksByKey?: ReadonlyMap<string, ReadonlyArray<EnvironmentProject>>;
   projectDisplayNameByKey: ReadonlyMap<string, string>;
+  providerEntriesByEnvironment?:
+    | ReadonlyMap<string, ReadonlyMap<string, SidebarProviderEntry>>
+    | undefined;
+  serverConfigs?: ReadonlyMap<EnvironmentId, EnvironmentServerConfig> | undefined;
   routeDraftId: string | null;
   layout: SidebarRowLayout;
   onNavigateToDraft: (draftId: DraftId) => void;
@@ -366,11 +454,10 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   );
   const drafts = props.draftIds.flatMap((draftId) => {
     const session = draftThreadsByThreadKey[draftId];
+    const liveComposer = draftsByThreadKey[draftId] ?? null;
     const composer =
-      (draftId === props.routeDraftId ? props.routeDraftComposer : null) ??
-      draftsByThreadKey[draftId] ??
-      null;
-    return session ? [{ draftId, session, composer }] : [];
+      (draftId === props.routeDraftId ? props.routeDraftComposer : null) ?? liveComposer;
+    return session ? [{ draftId, session, composer, liveComposer }] : [];
   });
   if (drafts.length === 0) {
     return null;
@@ -378,19 +465,32 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   const cardHeight = `${draftCardHeightRem(props.layout)}rem`;
   return (
     <>
-      {drafts.map(({ composer, draftId, session }) => {
+      {drafts.map(({ composer, liveComposer, draftId, session }) => {
         const projectKey = `${session.environmentId}:${session.projectId}`;
+        const project = props.projectByKey.get(projectKey) ?? null;
+        const modelInfo = resolveDraftDisplayModel({
+          session,
+          project,
+          liveComposer,
+          serverConfig: props.serverConfigs?.get(session.environmentId),
+          providerEntryByInstanceId:
+            props.providerEntriesByEnvironment?.get(session.environmentId) ??
+            EMPTY_PROVIDER_ENTRIES,
+        });
         return (
           <SidebarDraftRow
             key={draftId}
             draftId={draftId}
             composer={composer}
             terminalLabel={draftTerminalLabel(session, props.terminalLabels)}
-            project={props.projectByKey.get(projectKey) ?? null}
+            project={project}
             projectIconFallbacks={
               props.projectIconFallbacksByKey?.get(projectKey) ?? EMPTY_PROJECTS
             }
             projectDisplayName={props.projectDisplayNameByKey.get(projectKey) ?? null}
+            providerEntry={modelInfo.providerEntry}
+            showInstanceBadge={modelInfo.showInstanceBadge}
+            modelLabel={modelInfo.modelLabel}
             isActive={draftId === props.routeDraftId}
             jumpLabel={props.jumpLabelByDraftId?.get(draftId) ?? null}
             cardHeight={cardHeight}

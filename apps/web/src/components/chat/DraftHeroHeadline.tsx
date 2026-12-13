@@ -11,9 +11,10 @@ import {
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
+import { FolderClosedIcon, FolderMinusIcon, FolderPlusIcon, ListTreeIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
-import { useRef, useState } from "react";
+import { type RefObject, useState } from "react";
+import { useOwnerWindow } from "~/lib/ownerWindow";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import { shortcutLabelForCommand } from "~/keybindings";
@@ -56,11 +57,16 @@ import {
 import { Tooltip, TooltipPopup, TooltipScrollDismissArea, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { InlineButton } from "../ui/button";
+import { CodexCloudTerminalIcon } from "./CodexCloudTerminalIcon";
+import { ComposerControl } from "./ComposerControl";
 import { DraftProjectName } from "./DraftProjectName";
 import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
 import { TriageDraftHero } from "./TriageDraftHero";
+import { useIsCodexTheme } from "~/hooks/useTheme";
+import { cn } from "~/lib/utils";
 
 const ADD_PROJECT_VALUE = "add-project";
+const SCRATCH_VALUE = "no-project";
 
 const EMPTY_STRING_LIST: readonly string[] = [];
 const EMPTY_PICKER_ENTRY_MAP: ReadonlyMap<string, SidebarProjectPickerEntry> = new Map();
@@ -70,17 +76,24 @@ function identityKey(value: string) {
 }
 
 interface DraftHeroHeadlineProps {
+  readonly placement?: "headline" | "composer";
+  readonly pendingScratchRef: RefObject<symbol | null>;
   readonly draftId: DraftId | null;
   readonly activeProjectRef: ScopedProjectRef | null;
   readonly activeProjectTitle: string | null;
 }
 
 export function DraftHeroHeadline({
+  placement = "headline",
+  pendingScratchRef,
   draftId,
   activeProjectRef,
   activeProjectTitle,
 }: DraftHeroHeadlineProps) {
   const gt = useGT();
+  const isCodexTheme = useIsCodexTheme();
+  const view = useOwnerWindow();
+  const inComposer = placement === "composer";
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const { environments } = useEnvironments();
@@ -129,7 +142,6 @@ export function DraftHeroHeadline({
   const canChooseProject = pickableGroups.some((group) =>
     group.memberProjects.some(isPickableProjectMember),
   );
-  const shouldShowProjectMenu = canChooseProject;
   const activeProject =
     activeProjectRef === null
       ? null
@@ -146,12 +158,10 @@ export function DraftHeroHeadline({
   const isScratchDraft =
     activeProject !== null &&
     isScratchProject(activeProject, scratchWorkspaceRootFor(activeProject.environmentId));
+  const hasProject = hasResolvedProject && !isScratchDraft;
 
-  // The picker can change the draft's target while the no-project home is
-  // still being opened; a stale continuation must not retarget it again. Picking
-  // a project clears the pending request, and the draft session is compared
-  // against the store when the scratch project arrives.
-  const pendingScratchRef = useRef<symbol | null>(null);
+  // Both pickers cancel the same pending scratch request. A draft can also
+  // change targets through the command palette while the request is in flight.
   const draftTargetKey = () => {
     const session = draftId ? useComposerDraftStore.getState().getDraftSession(draftId) : null;
     return session
@@ -159,10 +169,11 @@ export function DraftHeroHeadline({
       : null;
   };
   const selectProject = (project: (typeof projects)[number]) => {
-    if (!draftId) {
-      return;
-    }
     pendingScratchRef.current = null;
+    if (!draftId) {
+      // An existing thread keeps its project. Pick a new project by opening a draft there.
+      return openProjectDraft(scopeProjectRef(project.environmentId, project.id));
+    }
     if (!moveDraftToProject(draftId, project)) {
       const projectRef = scopeProjectRef(project.environmentId, project.id);
       const group = useComposerDraftStore.getState().getDraftSession(draftId)?.group;
@@ -185,30 +196,45 @@ export function DraftHeroHeadline({
     return true;
   };
 
-  const projectSelector = shouldShowProjectMenu ? (
-    <DraftHeroProjectPicker
-      pickableGroups={pickableGroups}
-      activeProjectRef={activeProjectRef}
-      activeProjectKey={activeProjectKey}
-      resolvedProjectTitle={resolvedProjectTitle}
-      isScratchDraft={isScratchDraft}
-      showProjectEnvironments={showProjectEnvironments}
-      primaryEnvironmentId={primaryEnvironmentId}
-      environmentMachineById={environmentMachineById}
-      keybindings={keybindings}
-      scratchWorkspaceRootFor={scratchWorkspaceRootFor}
-      onSelectProject={selectProject}
-      onOpenAddProject={openAddProject}
-    />
-  ) : (
-    <button
-      type="button"
-      onClick={openAddProject}
-      className="pointer-events-auto inline min-w-0 max-w-full cursor-pointer border-muted-foreground/35 border-b border-dotted text-muted-foreground/60 transition-colors hover:border-muted-foreground/60 hover:text-muted-foreground/80 focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    >
-      <DraftProjectName value={resolvedProjectTitle ?? gt`Add a project`} singleLine />
-    </button>
-  );
+  const startWithoutProject = () => {
+    void startScratch().then((started) => {
+      if (started)
+        view.document.querySelector<HTMLElement>("[data-draft-project-trigger]")?.focus();
+    });
+  };
+  const projectSelector =
+    canChooseProject || isCodexTheme ? (
+      <DraftHeroProjectPicker
+        inComposer={inComposer}
+        isCodexTheme={isCodexTheme}
+        pendingScratchRef={pendingScratchRef}
+        onStartWithoutProject={
+          isCodexTheme && hasProject && scratchWorkspaceRoot !== null ? startWithoutProject : null
+        }
+        pickableGroups={pickableGroups}
+        activeProjectRef={activeProjectRef}
+        activeProjectKey={activeProjectKey}
+        resolvedProjectTitle={resolvedProjectTitle}
+        isScratchDraft={isScratchDraft}
+        showProjectEnvironments={showProjectEnvironments}
+        primaryEnvironmentId={primaryEnvironmentId}
+        environmentMachineById={environmentMachineById}
+        keybindings={keybindings}
+        scratchWorkspaceRootFor={scratchWorkspaceRootFor}
+        onSelectProject={selectProject}
+        onOpenAddProject={openAddProject}
+      />
+    ) : (
+      <button
+        type="button"
+        onClick={openAddProject}
+        className="pointer-events-auto inline min-w-0 max-w-full cursor-pointer border-muted-foreground/35 border-b border-dotted text-muted-foreground/60 transition-colors hover:border-muted-foreground/60 hover:text-muted-foreground/80 focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <DraftProjectName value={resolvedProjectTitle ?? gt`Add a project`} singleLine />
+      </button>
+    );
+
+  if (inComposer) return projectSelector;
 
   const noProjectShortcut = shortcutLabelForCommand(keybindings, "chat.newWithoutProject");
   const orStartWithoutProject =
@@ -219,13 +245,7 @@ export function DraftHeroHeadline({
             <InlineButton
               tone="muted"
               className="pointer-events-auto"
-              onClick={() =>
-                void startScratch().then((started) => {
-                  if (started) {
-                    document.querySelector<HTMLElement>("[data-draft-project-trigger]")?.focus();
-                  }
-                })
-              }
+              onClick={startWithoutProject}
             />
           }
         >
@@ -248,13 +268,29 @@ export function DraftHeroHeadline({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
-      {hasResolvedProject && !isScratchDraft ? (
+    <div
+      data-codex-hero-stage={isCodexTheme ? "true" : undefined}
+      className="relative isolate mx-auto flex w-full max-w-5xl flex-col items-center codex:px-5 codex:[@media(min-height:34rem)]:-translate-y-8"
+    >
+      {isCodexTheme ? (
+        <>
+          <CodexCloudTerminalIcon className="mb-4 [@media(max-height:28rem)]:hidden" />
+          <h1 className="w-full text-center text-balance text-2xl/9 font-medium text-foreground sm:text-(length:--codex-welcome-heading) [@media(max-height:28rem)]:sr-only">
+            {hasProject ? (
+              <T>
+                What would you like us to build in <Var>{projectSelector}</Var>?
+              </T>
+            ) : (
+              gt`What should we build?`
+            )}
+          </h1>
+        </>
+      ) : hasResolvedProject && !isScratchDraft ? (
         <DraftHeroProjectHeading projectName={resolvedProjectTitle ?? gt`Choose a project`}>
           {projectSelector}
         </DraftHeroProjectHeading>
       ) : (
-        <h1 className="w-full text-center font-normal text-2xl text-foreground tracking-tight sm:text-3xl">
+        <h1 className="w-full text-center font-normal text-2xl text-foreground tracking-tight sm:text-3xl sm:leading-tight">
           {isScratchDraft ? (
             <T>What should we work on?</T>
           ) : canChooseProject ? (
@@ -266,7 +302,7 @@ export function DraftHeroHeadline({
           )}
         </h1>
       )}
-      {scratchWorkspaceRoot === null ? null : (
+      {scratchWorkspaceRoot === null || isCodexTheme ? null : (
         <p className="mt-2 flex h-6 w-full items-center justify-center text-sm">
           {isScratchDraft ? projectSelector : orStartWithoutProject}
         </p>
@@ -282,6 +318,10 @@ export function DraftHeroHeadline({
 }
 
 function DraftHeroProjectPicker({
+  inComposer,
+  isCodexTheme,
+  pendingScratchRef,
+  onStartWithoutProject,
   pickableGroups,
   activeProjectRef,
   activeProjectKey,
@@ -295,6 +335,10 @@ function DraftHeroProjectPicker({
   onSelectProject,
   onOpenAddProject,
 }: {
+  readonly inComposer: boolean;
+  readonly isCodexTheme: boolean;
+  readonly pendingScratchRef: RefObject<symbol | null>;
+  readonly onStartWithoutProject: (() => void) | null;
   readonly pickableGroups: readonly SidebarProjectSnapshot[];
   readonly activeProjectRef: ScopedProjectRef | null;
   readonly activeProjectKey: string;
@@ -310,7 +354,9 @@ function DraftHeroProjectPicker({
 }) {
   const gt = useGT();
   const triggerLabel = isScratchDraft
-    ? gt`No project`
+    ? inComposer
+      ? gt`Choose a project`
+      : gt`No project`
     : (resolvedProjectTitle ?? gt`Choose a project`);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [popupMounted, setPopupMounted] = useState(false);
@@ -338,7 +384,11 @@ function DraftHeroProjectPicker({
   // The active project always leads buildSidebarProjectPickerEntries, so seeding it while closed
   // lets Base UI resolve selectedIndex = 0 before open without building every picker entry.
   const baseKeys: readonly string[] = hasPopupContent
-    ? [...menuEntries.map(({ group }) => group.projectKey), ADD_PROJECT_VALUE]
+    ? [
+        ...menuEntries.map(({ group }) => group.projectKey),
+        ...(onStartWithoutProject ? [SCRATCH_VALUE] : []),
+        ADD_PROJECT_VALUE,
+      ]
     : activeProjectKey.length > 0
       ? [activeProjectKey]
       : EMPTY_STRING_LIST;
@@ -352,6 +402,7 @@ function DraftHeroProjectPicker({
       ? orderedKeys
       : orderedKeys.filter((key) => {
           if (key === ADD_PROJECT_VALUE) return false;
+          if (key === SCRATCH_VALUE) return baseFilter.contains(gt`No project`, pickerSearch);
           const entry = projectEntryByKey.get(key);
           return (
             entry !== undefined &&
@@ -361,7 +412,9 @@ function DraftHeroProjectPicker({
   const labelForKey = (key: string) =>
     key === ADD_PROJECT_VALUE
       ? gt`Add project`
-      : (projectEntryByKey.get(key)?.group.displayName ?? key);
+      : key === SCRATCH_VALUE
+        ? gt`No project`
+        : (projectEntryByKey.get(key)?.group.displayName ?? key);
   const selectedKey =
     activeProjectKey.length > 0 && orderedKeys.includes(activeProjectKey) ? activeProjectKey : null;
   const initialSelectedIndex =
@@ -371,9 +424,14 @@ function DraftHeroProjectPicker({
     : null;
 
   const commitSelection = (key: string) => {
+    pendingScratchRef.current = null;
     setPickerOpen(false);
     setPickerQuery("");
     combobox.clearHighlight();
+    if (key === SCRATCH_VALUE) {
+      onStartWithoutProject?.();
+      return;
+    }
     if (key === ADD_PROJECT_VALUE) {
       onOpenAddProject();
       return;
@@ -423,21 +481,46 @@ function DraftHeroProjectPicker({
         <TooltipTrigger
           render={
             <ComboboxTrigger
-              render={<InlineButton tone="picker" />}
-              // A combobox is named only by attributes, never by the project name inside it.
+              render={
+                inComposer ? (
+                  <ComposerControl
+                    size="xs"
+                    className={cn(
+                      "shrink gap-1.5 text-(length:--codex-welcome-label) sm:text-(length:--codex-welcome-label)",
+                      resolvedProjectTitle !== null && !isScratchDraft
+                        ? "text-foreground dark:text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  />
+                ) : (
+                  <InlineButton tone={isCodexTheme ? "default" : "picker"} />
+                )
+              }
               aria-label={triggerLabel}
-              data-draft-project-trigger=""
+              data-draft-project-trigger={isCodexTheme && !inComposer ? undefined : ""}
               className="pointer-events-auto min-w-0 max-w-full align-baseline"
             />
           }
         >
-          <DraftProjectName value={triggerLabel} singleLine />
+          {inComposer ? (
+            <>
+              <FolderClosedIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="min-w-0 truncate">{triggerLabel}</span>
+            </>
+          ) : isCodexTheme ? (
+            <span className="min-w-0 truncate font-normal underline decoration-foreground/60 decoration-dotted decoration-1 underline-offset-4">
+              {triggerLabel}
+            </span>
+          ) : (
+            <DraftProjectName value={triggerLabel} singleLine />
+          )}
         </TooltipTrigger>
         {resolvedProjectTitle && !isScratchDraft ? (
           <TooltipPopup side="top">{resolvedProjectTitle}</TooltipPopup>
         ) : null}
       </Tooltip>
       <ComboboxPopup
+        side={inComposer ? "top" : "bottom"}
         align="center"
         className="w-72 overflow-hidden"
         render={<TooltipScrollDismissArea holdPositionOnExit />}
@@ -481,6 +564,8 @@ function DraftHeroProjectPicker({
               >
                 {key === ADD_PROJECT_VALUE ? (
                   <FolderPlusIcon className="size-4 shrink-0" />
+                ) : key === SCRATCH_VALUE ? (
+                  <FolderMinusIcon className="size-4 shrink-0" />
                 ) : entry ? (
                   <ProjectFavicon
                     project={entry.group}

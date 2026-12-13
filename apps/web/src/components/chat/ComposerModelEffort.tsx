@@ -2,13 +2,16 @@ import {
   buildTraitsTriggerDisplay,
   getDescriptorStringValue,
   isReasoningControl,
+  localizeProviderOptionChoiceDescription,
+  localizeProviderOptionChoiceLabel,
+  localizeProviderOptionCurrentLabel,
+  localizeProviderOptionLabel,
   selectableProviderOptionChoices,
 } from "@t3tools/client-runtime/model-traits";
 import type { ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
-import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
 
 import { m, type MessageResolver } from "~/i18n/messages";
@@ -24,6 +27,8 @@ import {
 import { Switch } from "../ui/switch";
 import type { ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
+import { ClaudeEffortPanel } from "./ClaudeEffortPanel";
+import type { CodexEffortSpeedOption, CodexEffortSpeedTier } from "./CodexEffortSlider";
 import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
 import { DockedPickerContext } from "./ProviderModelPicker";
@@ -112,39 +117,55 @@ export function describeComposerEffort(
     columnControls(visibility.selectDescriptors, visibility.booleanDescriptors).effort
       ?.descriptor ?? null;
   const ultrathink = visibility.ultrathinkPromptControlled && reasoning === primary;
-  const glyph =
+  const reasoningValue =
     reasoning?.type === "select"
-      ? resolveEffortGlyph(
-          reasoning,
-          ultrathink
-            ? "ultrathink"
-            : getDescriptorStringValue(reasoning, modelSelection, traits.reportedModelSelection),
-        )
+      ? ultrathink
+        ? "ultrathink"
+        : getDescriptorStringValue(reasoning, modelSelection, traits.reportedModelSelection)
       : null;
+  const glyph = reasoning?.type === "select" ? resolveEffortGlyph(reasoning, reasoningValue) : null;
   // Workflow levels such as Ultracode always show their name; the setting names every level.
-  const word = glyph
-    ? (glyph.special ?? (effortDisplay === "label" ? glyph.label : null))
-    : !reasoning
-      ? null
-      : reasoning.type === "boolean"
-        ? reasoning.currentValue === true
-          ? resolve(msg`${{ option: reasoning.label }} On`)
-          : resolve(msg`${{ option: reasoning.label }} Off`)
-        : ultrathink
-          ? "Ultrathink"
-          : (getProviderOptionCurrentLabel(
+  const word =
+    reasoning?.type === "select" && glyph
+      ? glyph.special
+        ? localizeProviderOptionChoiceLabel(
+            reasoning,
+            { id: reasoningValue ?? glyph.special, label: glyph.special },
+            resolve,
+          )
+        : effortDisplay === "label"
+          ? localizeProviderOptionChoiceLabel(
               reasoning,
-              modelSelection,
-              traits.reportedModelSelection,
-            ) ?? (reasoning.id === "thinking" ? reasoning.label : null));
+              { id: reasoningValue ?? glyph.label, label: glyph.label },
+              resolve,
+            )
+          : null
+      : !reasoning
+        ? null
+        : reasoning.type === "boolean"
+          ? reasoning.currentValue === true
+            ? resolve(msg`${{ option: localizeProviderOptionLabel(reasoning, resolve) }} On`)
+            : resolve(msg`${{ option: localizeProviderOptionLabel(reasoning, resolve) }} Off`)
+          : ultrathink
+            ? "Ultrathink"
+            : (localizeProviderOptionCurrentLabel(
+                reasoning,
+                modelSelection,
+                traits.reportedModelSelection,
+                resolve,
+              ) ??
+              (reasoning.id === "thinking"
+                ? localizeProviderOptionLabel(reasoning, resolve)
+                : null));
   const fast = display.speedLabel === "Fast" || display.speedLabel === "Ultrafast";
   // Agent options such as modes live in the picker; the trigger adds only the context window.
   const contextWindow =
     visibility.contextWindowDescriptor &&
-    getProviderOptionCurrentLabel(
+    localizeProviderOptionCurrentLabel(
       visibility.contextWindowDescriptor,
       modelSelection,
       traits.reportedModelSelection,
+      resolve,
     );
   if (!word && !glyph && !fast && !display.ultracode && !contextWindow)
     return { suffix: null, detail: display.label };
@@ -153,13 +174,20 @@ export function describeComposerEffort(
     suffix: (
       <span
         className={cn(
-          "flex shrink-0 items-center gap-1.5 text-muted-foreground group-hover/model-trigger:text-foreground group-data-pressed/model-trigger:text-foreground group-data-popup-open/model-trigger:text-foreground",
+          "flex shrink-0 items-center gap-1.5 text-muted-foreground group-hover/model-trigger:text-foreground group-data-pressed/model-trigger:text-foreground group-data-popup-open/model-trigger:text-foreground codex:@max-[420px]/composer-surface:hidden",
           // A word space after the model name: the regular trigger's gap is wider than one.
           size === "sm" && "-ms-0.5",
         )}
       >
         {word ? (
-          <span data-composer-control-label className="max-w-24 truncate">
+          <span
+            data-composer-control-label
+            className={cn(
+              "max-w-24 truncate codex:font-medium",
+              "in-data-welcome-footer:text-(--codex-welcome-effort)!",
+              reasoningValue === "persistent" && "codex-persistent-label",
+            )}
+          >
             {word}
           </span>
         ) : glyph ? (
@@ -274,6 +302,7 @@ function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
 }
 
 function EffortLevels(props: { traits: TraitsSelectionInput }) {
+  const messages = useMessages();
   const traits = useTraitsSelection(props.traits);
   const { effort, others } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);
   if (traits.modelIsUnavailable) {
@@ -283,7 +312,9 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
           const value = traits.currentLabel(descriptor);
           return value ? (
             <div key={descriptor.id}>
-              <div className={COLUMN_LABEL}>{descriptor.label}</div>
+              <div className={COLUMN_LABEL}>
+                {localizeProviderOptionLabel(descriptor, messages)}
+              </div>
               <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">{value}</div>
             </div>
           ) : null;
@@ -297,11 +328,16 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
     effort?.descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
   return (
     <>
-      {effort ? <EffortRows control={effort} traits={traits} locked={locked} /> : null}
+      {effort ? (
+        <EffortRows
+          control={effort}
+          traits={traits}
+          locked={locked}
+          key={`${props.traits.instanceId}:${props.traits.model}:${effort.descriptor.id}`}
+        />
+      ) : null}
       {others.length > 0 ? (
-        <div
-          className={cn("flex flex-col gap-0.5", effort && "mt-1 border-t border-border/70 pt-1")}
-        >
+        <div className={cn("flex flex-wrap items-center gap-1.5", effort && "mt-2.5")}>
           {others.map((control, index) =>
             control.kind === "boolean" ? (
               <OptionSwitchRow
@@ -330,11 +366,13 @@ type TraitsSelection = ReturnType<typeof useTraitsSelection>;
 function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; locked: boolean }) {
   const gt = useGT();
   const messages = useMessages();
+  const picker = use(DockedPickerContext);
   const { control, traits } = props;
   const { descriptor } = control;
+  const descriptorLabel = localizeProviderOptionLabel(descriptor, messages);
   if (control.kind === "boolean") {
     return (
-      <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
+      <div role="radiogroup" aria-label={descriptorLabel} className="flex flex-col gap-0.5">
         {([true, false] as const).map((value) => (
           <ColumnRow
             key={String(value)}
@@ -352,10 +390,114 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   const { locked } = props;
   const value = traits.selectValue(control.descriptor);
   const choices = selectableProviderOptionChoices(control.descriptor);
+  if (choices.length >= 2) {
+    const { speedSelect, fastToggle } = splitSpeed(
+      traits.selectDescriptors,
+      traits.booleanDescriptors,
+    );
+    const speedChoices = speedSelect ? selectableProviderOptionChoices(speedSelect) : [];
+    const standardSpeed =
+      speedChoices.find((option) => option.id === "default" || option.id === "standard") ??
+      speedChoices[0];
+    const fastSpeed = speedChoices.find(
+      (option) => option.id === "fast" || option.label === "Fast",
+    );
+    const ultrafastSpeed = speedChoices.find(
+      (option) => option.id === "ultrafast" || option.label === "Ultrafast",
+    );
+    const currentSpeedId = speedSelect ? traits.selectValue(speedSelect) : "";
+    const speedOptions: CodexEffortSpeedOption[] = [];
+    if (speedSelect && standardSpeed) {
+      if (fastSpeed) {
+        speedOptions.push({
+          tier: "fast",
+          label: localizeProviderOptionChoiceLabel(speedSelect, fastSpeed, messages),
+          description: localizeProviderOptionChoiceDescription(fastSpeed, messages),
+        });
+      }
+      if (ultrafastSpeed) {
+        speedOptions.push({
+          tier: "ultrafast",
+          label: localizeProviderOptionChoiceLabel(speedSelect, ultrafastSpeed, messages),
+          description: localizeProviderOptionChoiceDescription(ultrafastSpeed, messages),
+        });
+      }
+    } else if (fastToggle) {
+      speedOptions.push({
+        tier: "fast",
+        label: gt({ context: "response speed" })`Fast`,
+      });
+    }
+    const activeSpeedTier: CodexEffortSpeedTier = speedSelect
+      ? ultrafastSpeed && currentSpeedId === ultrafastSpeed.id
+        ? "ultrafast"
+        : fastSpeed && currentSpeedId === fastSpeed.id
+          ? "fast"
+          : "standard"
+      : fastToggle?.currentValue === true
+        ? "fast"
+        : "standard";
+    const handlePickSpeedTier = (tier: CodexEffortSpeedTier) => {
+      if (speedSelect && standardSpeed) {
+        if (tier === "ultrafast" && ultrafastSpeed) {
+          traits.changeSelect(speedSelect, ultrafastSpeed.id);
+        } else if (tier === "fast" && fastSpeed) {
+          traits.changeSelect(speedSelect, fastSpeed.id);
+        } else {
+          traits.changeSelect(speedSelect, standardSpeed.id);
+        }
+      } else if (fastToggle) {
+        traits.changeBoolean(fastToggle.id, tier !== "standard");
+      }
+    };
+    const defaultChoice = choices.find((option) => option.isDefault);
+    const localizedChoices = choices.map((option) => ({
+      id: option.id,
+      label: localizeProviderOptionChoiceLabel(control.descriptor, option, messages),
+      description: localizeProviderOptionChoiceDescription(option, messages),
+      isDefault: option.isDefault,
+    }));
+    return (
+      <div>
+        {locked ? (
+          <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">
+            {messages(ULTRATHINK_IN_BODY_NOTE)}
+          </div>
+        ) : null}
+        <ClaudeEffortPanel
+          label={descriptorLabel}
+          modelLabel={picker.modelLabel}
+          choices={localizedChoices}
+          selectedId={value}
+          disabled={locked}
+          standardSpeedLabel={
+            speedSelect && standardSpeed
+              ? localizeProviderOptionChoiceLabel(speedSelect, standardSpeed, messages)
+              : undefined
+          }
+          standardSpeedDescription={
+            standardSpeed
+              ? localizeProviderOptionChoiceDescription(standardSpeed, messages)
+              : undefined
+          }
+          speedOptions={speedOptions}
+          activeSpeedTier={activeSpeedTier}
+          onPickSpeedTier={handlePickSpeedTier}
+          {...(defaultChoice
+            ? {
+                canResetToDefault: value !== defaultChoice.id,
+                onResetToDefault: () => traits.changeSelect(control.descriptor, defaultChoice.id),
+              }
+            : {})}
+          onSelect={(nextId) => traits.changeSelect(control.descriptor, nextId)}
+        />
+      </div>
+    );
+  }
   // An "Ultrathink:" prefix selects a level the column does not offer.
   const shown = choices.some((option) => option.id === value);
   return (
-    <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
+    <div role="radiogroup" aria-label={descriptorLabel} className="flex flex-col gap-0.5">
       {locked ? (
         <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">
           {messages(ULTRATHINK_IN_BODY_NOTE)}
@@ -364,10 +506,10 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
       {choices.map((option, index) => (
         <ColumnRow
           key={option.id}
-          label={option.label}
+          label={localizeProviderOptionChoiceLabel(control.descriptor, option, messages)}
           selected={option.id === value}
           tabStop={shown ? option.id === value : index === 0}
-          description={option.description}
+          description={localizeProviderOptionChoiceDescription(option, messages)}
           isDefault={option.isDefault}
           disabled={locked}
           onPick={() => traits.changeSelect(control.descriptor, option.id)}
@@ -377,21 +519,22 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   );
 }
 
-const OPTION_ROW = cn(COLUMN_ROW, "h-auto py-1");
+const OPTION_CHIP =
+  "inline-flex h-7 w-fit max-w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border/60 bg-foreground/[0.045] px-2.5 text-left text-xs text-foreground outline-none transition-colors hover:bg-foreground/[0.08] focus-visible:bg-foreground/[0.09] disabled:cursor-not-allowed disabled:opacity-64";
 
-/** An option's name over its current value. */
+/** Compact inline option label + value pair inside an expandable select button. */
 function OptionRowText(props: { label: string; value: string }) {
   return (
-    <span className="flex min-w-0 flex-1 flex-col">
-      <span className="truncate text-muted-foreground text-xs">{props.label}</span>
-      <span className="truncate">{props.value}</span>
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="shrink-0 text-muted-foreground">{props.label}</span>
+      <span className="min-w-0 truncate font-medium text-foreground">{props.value}</span>
     </span>
   );
 }
 
 /**
- * One select besides reasoning, such as an agent's session mode. It names the current choice and
- * opens the rest beside the column, so any number of options leaves the levels in place.
+ * One select besides reasoning, such as an agent's session mode or access tier. Renders as a
+ * compact expandable select button instead of stretching across the full popover width.
  */
 function OptionMenuRow(props: {
   descriptor: SelectDescriptor;
@@ -400,13 +543,18 @@ function OptionMenuRow(props: {
   tabStop: boolean;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const { descriptor, traits } = props;
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const choices = selectableProviderOptionChoices(descriptor);
   const value = traits.selectValue(descriptor);
-  const current = choices.find((choice) => choice.id === value)?.label ?? "";
+  const descriptorLabel = localizeProviderOptionLabel(descriptor, messages);
+  const currentChoice = choices.find((choice) => choice.id === value);
+  const current = currentChoice
+    ? localizeProviderOptionChoiceLabel(descriptor, currentChoice, messages)
+    : "";
   return (
     <Menu
       open={open}
@@ -430,8 +578,8 @@ function OptionMenuRow(props: {
             type="button"
             data-effort-row
             tabIndex={props.tabStop ? 0 : -1}
-            aria-label={`${descriptor.label}: ${current}`}
-            className={cn(OPTION_ROW, "data-popup-open:bg-foreground/[0.09]")}
+            aria-label={`${descriptorLabel}: ${current}`}
+            className={cn(OPTION_CHIP, "data-popup-open:bg-foreground/[0.09]")}
             onKeyDown={(event) => {
               if (event.key !== "ArrowRight") return;
               event.preventDefault();
@@ -441,18 +589,20 @@ function OptionMenuRow(props: {
           />
         }
       >
-        <OptionRowText label={descriptor.label} value={current} />
-        <ChevronRightIcon
+        <OptionRowText label={descriptorLabel} value={current} />
+        <ChevronDownIcon
           aria-hidden="true"
-          className="-me-1 size-3.5 shrink-0 text-muted-foreground"
+          className={cn(
+            "-me-0.5 size-3 shrink-0 text-muted-foreground transition-transform duration-150",
+            open && "rotate-180",
+          )}
         />
       </MenuTrigger>
       <MenuPopup
         ref={popupRef}
-        side="right"
+        side="bottom"
         align="start"
         sideOffset={6}
-        // A full-width column on phones leaves no room beside it, so fall below or above.
         collisionAvoidance={{ fallbackAxisSide: "end" }}
         className="max-w-72"
         data-model-picker-option-menu
@@ -477,32 +627,37 @@ function OptionMenuRow(props: {
         }}
       >
         <MenuRadioGroup
-          aria-label={descriptor.label}
+          aria-label={descriptorLabel}
           value={value}
           onValueChange={(next: string) => {
             if (next !== value) traits.changeSelect(descriptor, next);
           }}
         >
-          {choices.map((choice) => (
-            <MenuRadioItem key={choice.id} value={choice.id} closeOnClick>
-              <span className="flex items-center gap-3">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate">{choice.label}</span>
-                  {choice.description ? (
-                    <span className="line-clamp-2 text-muted-foreground text-xs">
-                      {choice.description}
+          {choices.map((choice) => {
+            const description = localizeProviderOptionChoiceDescription(choice, messages);
+            return (
+              <MenuRadioItem key={choice.id} value={choice.id} closeOnClick>
+                <span className="flex items-center gap-3">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate">
+                      {localizeProviderOptionChoiceLabel(descriptor, choice, messages)}
+                    </span>
+                    {description ? (
+                      <span className="line-clamp-2 text-muted-foreground text-xs">
+                        {description}
+                      </span>
+                    ) : null}
+                  </span>
+                  {choice.isDefault ? (
+                    <span className="text-muted-foreground/70 text-xs">
+                      {gt({ context: "marks the default option" })`Default`}
                     </span>
                   ) : null}
+                  <MenuRadioItemIndicator />
                 </span>
-                {choice.isDefault ? (
-                  <span className="text-muted-foreground/70 text-xs">
-                    {gt({ context: "marks the default option" })`Default`}
-                  </span>
-                ) : null}
-                <MenuRadioItemIndicator />
-              </span>
-            </MenuRadioItem>
-          ))}
+              </MenuRadioItem>
+            );
+          })}
         </MenuRadioGroup>
       </MenuPopup>
     </Menu>
@@ -516,19 +671,21 @@ function OptionSwitchRow(props: {
   tabStop: boolean;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const { descriptor, traits } = props;
+  const descriptorLabel = localizeProviderOptionLabel(descriptor, messages);
   const checked = descriptor.currentValue === true;
   return (
-    <label className={cn(OPTION_ROW, "has-focus-visible:bg-foreground/[0.09]")}>
+    <label className={cn(OPTION_CHIP, "gap-2 has-focus-visible:bg-foreground/[0.09]")}>
       <OptionRowText
-        label={descriptor.label}
+        label={descriptorLabel}
         value={checked ? gt({ context: "option state" })`On` : gt({ context: "option state" })`Off`}
       />
       <Switch
         size="sm"
         checked={checked}
         onCheckedChange={(next) => traits.changeBoolean(descriptor.id, next)}
-        aria-label={descriptor.label}
+        aria-label={descriptorLabel}
         data-effort-row
         tabIndex={props.tabStop ? 0 : -1}
       />
@@ -556,25 +713,30 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
     props.traits && visibility
       ? columnControls(visibility.selectDescriptors, visibility.booleanDescriptors)
       : null;
+  const usesSlider =
+    controls?.effort?.kind === "select" &&
+    !visibility?.modelIsUnavailable &&
+    selectableProviderOptionChoices(controls.effort.descriptor).length >= 2;
   return (
     <>
-      {/* Matches the search row's box, so one rule runs across the top of the popup. */}
-      <div className="shrink-0 px-3 pt-2.5">
-        <div className="flex h-8.25 -translate-y-px items-center gap-2 border-b border-border/70 pb-1.5 text-sm">
-          <span className="text-muted-foreground">
-            {controls?.effort?.descriptor.label ??
-              (controls?.others.length
-                ? gt({ context: "heading for model options" })`Options`
-                : gt({ context: "heading for reasoning effort levels" })`Effort`)}
-          </span>
-          <span className="ms-auto min-w-0 truncate text-muted-foreground text-xs">
-            {picker.modelLabel}
-          </span>
+      {!usesSlider ? (
+        <div className="shrink-0 px-3 pt-2.5">
+          <div className="flex h-7 items-center gap-2 border-b border-border/55 pb-1.5 text-xs font-medium">
+            <span className="text-muted-foreground">
+              {controls?.effort
+                ? localizeProviderOptionLabel(controls.effort.descriptor, messages)
+                : controls?.others.length
+                  ? gt({ context: "heading for model options" })`Options`
+                  : gt({ context: "heading for reasoning effort levels" })`Effort`}
+            </span>
+            <span className="ms-auto min-w-0 truncate text-muted-foreground text-xs">
+              {picker.modelLabel}
+            </span>
+          </div>
         </div>
-      </div>
-      {/* pt-2.5 puts the first level on the same line as the first model. */}
+      ) : null}
       <div
-        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pt-2.5 pb-1.5"
+        className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 pt-2.5 pb-2"
         // Capture, so Up and Down on an option row move rows instead of opening its menu.
         onKeyDownCapture={moveBetweenRows}
       >
@@ -620,27 +782,50 @@ function SpeedSegment(props: {
   );
 }
 
-function SpeedControl(props: { traits: TraitsSelectionInput }) {
+function SpeedControl(props: { traits: TraitsSelectionInput; hideWhenSliderOwns?: boolean }) {
   const gt = useGT();
+  const messages = useMessages();
   const traits = useTraitsSelection(props.traits);
+  const { effort } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);
   const { speedSelect, fastToggle } = splitSpeed(
     traits.selectDescriptors,
     traits.booleanDescriptors,
   );
   if (traits.modelIsUnavailable || (!speedSelect && !fastToggle)) return null;
+  const sliderShowsEffort =
+    effort?.kind === "select" && selectableProviderOptionChoices(effort.descriptor).length >= 2;
+  const speedChoices = speedSelect ? selectableProviderOptionChoices(speedSelect) : [];
+  const sliderCoversAllSpeeds = speedSelect
+    ? speedChoices.every(
+        (option) =>
+          option.id === "default" ||
+          option.id === "standard" ||
+          option.id === "fast" ||
+          option.id === "ultrafast" ||
+          option.label === "Standard" ||
+          option.label === "Fast" ||
+          option.label === "Ultrafast",
+      )
+    : Boolean(fastToggle);
+  // Standard / Fast / Ultrafast toggles live on the slider card; keep the footer pill only for fallback cases.
+  if (props.hideWhenSliderOwns && sliderShowsEffort && sliderCoversAllSpeeds) {
+    return null;
+  }
+  const ariaLabel = speedSelect
+    ? localizeProviderOptionLabel(speedSelect, messages)
+    : fastToggle
+      ? localizeProviderOptionLabel(fastToggle, messages)
+      : undefined;
   return (
-    <div
-      role="radiogroup"
-      aria-label={speedSelect?.label ?? fastToggle?.label}
-      className="flex rounded-lg bg-input/40 p-0.5"
-    >
+    <div role="radiogroup" aria-label={ariaLabel} className="flex rounded-lg bg-input/40 p-0.5">
       {speedSelect
-        ? selectableProviderOptionChoices(speedSelect).map((option) => (
+        ? speedChoices.map((option) => (
             <SpeedSegment
               key={option.id}
               checked={option.id === traits.selectValue(speedSelect)}
-              label={option.label}
-              description={option.description}
+              speed={option.label}
+              label={localizeProviderOptionChoiceLabel(speedSelect, option, messages)}
+              description={localizeProviderOptionChoiceDescription(option, messages)}
               onPick={() => traits.changeSelect(speedSelect, option.id)}
             />
           ))
@@ -711,7 +896,12 @@ function PermissionsMenu(props: {
             type="button"
             data-composer-permissions-trigger
             aria-label={gt`Permissions: ${{ mode: current.label }}`}
-            className="ms-auto flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-muted-foreground text-xs outline-none hover:bg-foreground/[0.09] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-popup-open:bg-foreground/[0.09] data-popup-open:text-foreground"
+            className={cn(
+              "flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs outline-none transition-colors hover:bg-foreground/[0.08] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-popup-open:bg-foreground/[0.08]",
+              props.runtimeMode === "full-access"
+                ? "text-muted-foreground hover:text-foreground codex:text-(--codex-permission-accent) codex:hover:text-(--codex-permission-accent)"
+                : "text-muted-foreground hover:text-foreground",
+            )}
           />
         }
       >
@@ -752,22 +942,31 @@ function PermissionsMenu(props: {
   );
 }
 
-/** The model picker's footer: speed stays one click away, permissions sit one menu deeper. */
+/** The model picker's footer: permissions on the left, optional extra speed tiers, and a clear Done action. */
 export function ComposerPickerFooter(props: {
   traits: TraitsSelectionInput | null;
   runtimeMode: RuntimeMode;
   runtimeModeOptions: ReadonlyArray<RuntimeModeOption>;
   onRuntimeModeChange: (mode: RuntimeMode) => void;
 }) {
+  const gt = useGT();
+  const picker = use(DockedPickerContext);
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-muted/40 px-3 py-2">
-      {props.traits ? <SpeedControl traits={props.traits} /> : null}
-      {props.traits ? <UltracodeControl traits={props.traits} /> : null}
+    <div className="flex flex-wrap items-center gap-2 border-t border-border/50 px-2.5 py-2">
       <PermissionsMenu
         runtimeMode={props.runtimeMode}
         options={props.runtimeModeOptions}
         onChange={props.onRuntimeModeChange}
       />
+      {props.traits ? <SpeedControl traits={props.traits} hideWhenSliderOwns /> : null}
+      {props.traits ? <UltracodeControl traits={props.traits} /> : null}
+      <button
+        type="button"
+        onClick={picker.closePicker}
+        className="ms-auto flex h-7 cursor-pointer items-center rounded-full bg-primary px-3.5 font-medium text-primary-foreground text-xs transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
+        {gt({ context: "button that closes the model picker" })`Done`}
+      </button>
     </div>
   );
 }

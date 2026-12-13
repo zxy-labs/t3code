@@ -1,10 +1,19 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  SquareTerminalIcon,
+  SettingsIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
+import { openCommandPalette } from "../../commandPaletteBus";
+import { useIsCodexTheme } from "../../hooks/useTheme";
+import { CodexAccountMenu } from "./CodexActivityRail";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { shortcutLabelForCommand } from "../../keybindings";
@@ -50,6 +59,8 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
 }: {
   isElectron: boolean;
 }) {
+  const isCodexTheme = useIsCodexTheme();
+  const { isMobile } = useSidebarMobile();
   const stageLabel = useEnvironmentStageLabel();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const gt = useGT();
@@ -96,6 +107,22 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
           </div>
         ) : null}
       </div>
+      {isCodexTheme && !isElectron && !isMobile ? (
+        <SharedTooltipTrigger
+          label={gt`Command palette`}
+          side="bottom"
+          render={
+            <Button
+              variant={backdropVariant ? "media-navigation" : "ghost-muted"}
+              size="icon-sm"
+              aria-label={gt`Command palette`}
+              onClick={() => openCommandPalette()}
+            />
+          }
+        >
+          <SquareTerminalIcon strokeWidth={1.7} />
+        </SharedTooltipTrigger>
+      ) : null}
     </div>
   );
 });
@@ -189,12 +216,12 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
+    <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight codex:gap-1.5 codex:text-base codex:font-semibold">
       <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
       <span
         className={cn(
           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
-          onBackdrop ? "text-white/70" : "text-muted-foreground",
+          onBackdrop ? "text-white/70" : "text-muted-foreground codex:text-sidebar-foreground",
         )}
       >
         {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
@@ -229,6 +256,7 @@ function SidebarUtilityItem({
 
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigate = useNavigate();
+  const isCodexTheme = useIsCodexTheme();
   const navigateToMainApp = useNavigateToMainApp();
   const gt = useGT();
   const { isMobile, setOpenMobile } = useSidebarMobile();
@@ -273,7 +301,25 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
   return (
     <SidebarMenu className="flex-row items-center">
-      {isOnUtilityPage ? (
+      {isCodexTheme && !isMobile ? (
+        <>
+          <SidebarMenuItem className="min-w-0 flex-1">
+            <CodexAccountMenu />
+          </SidebarMenuItem>
+          {isOnUtilityPage ? (
+            <SidebarUtilityItem
+              icon={<ArrowLeftIcon />}
+              label={gt`Go back`}
+              onClick={handleBackClick}
+            />
+          ) : null}
+          <SidebarUtilityItem
+            icon={<SettingsIcon strokeWidth={1.7} />}
+            label={gt`Settings`}
+            onClick={handleSettingsClick}
+          />
+        </>
+      ) : isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
             <ArrowLeftIcon />

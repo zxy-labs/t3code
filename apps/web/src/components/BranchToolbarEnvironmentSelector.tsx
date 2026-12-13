@@ -4,7 +4,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { PlusIcon, ScaleIcon } from "lucide-react";
+import { LaptopIcon, PlusIcon, ScaleIcon } from "lucide-react";
 import { Fragment, memo, useState } from "react";
 import { T, useGT } from "gt-react";
 
@@ -14,6 +14,7 @@ import {
   useSetEnvironmentPinned,
 } from "../hooks/useEnvironmentPin";
 import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
+import { clientHostEnvironmentAtom } from "../state/clientHostEnvironment";
 import { ADD_TO_MACHINE_LABEL_CLASS, type EnvironmentOption } from "./BranchToolbar.logic";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { ProjectPinButton } from "./ProjectPinButton";
@@ -30,6 +31,7 @@ import {
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 interface BranchToolbarEnvironmentSelectorProps {
+  codexWelcome?: boolean;
   autoEnvironmentLabel?: string | undefined;
   onAutoEnvironment?: (() => void) | undefined;
   envLocked: boolean;
@@ -45,6 +47,7 @@ const ADD_MACHINE_VALUE = "action:add-machine";
 const environmentValue = (id: EnvironmentId) => `env:${id}`;
 
 export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvironmentSelector({
+  codexWelcome = false,
   autoEnvironmentLabel,
   onAutoEnvironment,
   envLocked,
@@ -67,6 +70,16 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   );
   const activeEnvironment =
     availableEnvironments.find((env) => env.environmentId === environmentId) ?? null;
+  const local = useAtomValue(clientHostEnvironmentAtom(codexWelcome ? environmentId : null));
+  const machineLabel = local ? gt`This computer` : (activeEnvironment?.label ?? gt`Run on`);
+  const machineIcon = local ? (
+    <LaptopIcon aria-hidden className="size-3.5 shrink-0" />
+  ) : (
+    <EnvironmentMachineIcon
+      kind={activeEnvironment?.machine ?? "server"}
+      className="size-3 shrink-0"
+    />
+  );
 
   const environmentItems = [
     ...(onAutoEnvironment
@@ -84,14 +97,15 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   if (envLocked || (onEnvironmentChange === undefined && onAddToMachine === undefined)) {
     const lockedRow = (
       <span
-        className="inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
+        className={
+          codexWelcome
+            ? "inline-flex h-7 min-w-0 max-w-1/2 items-center gap-1.5 px-2 text-(length:--codex-welcome-label) font-semibold text-foreground"
+            : "inline-flex h-7 min-w-0 max-w-full items-center gap-1.5 border border-transparent px-1.75 font-normal text-muted-foreground/70 text-sm sm:h-6 sm:text-xs"
+        }
         data-composer-context-control
       >
-        <EnvironmentMachineIcon
-          kind={activeEnvironment?.machine ?? "server"}
-          className="size-3 shrink-0"
-        />
-        <ComposerContextLabel>{activeEnvironment?.label ?? gt`Run on`}</ComposerContextLabel>
+        {machineIcon}
+        <ComposerContextLabel>{machineLabel}</ComposerContextLabel>
       </span>
     );
     return (
@@ -120,7 +134,11 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
         render={
           <ComposerSelectControl
             size="xs"
-            className="min-w-0 max-w-full"
+            className={
+              codexWelcome
+                ? "min-w-0 max-w-1/2 text-(length:--codex-welcome-label) sm:text-(length:--codex-welcome-label) font-semibold text-foreground dark:text-foreground"
+                : "min-w-0 max-w-full"
+            }
             aria-label={gt`Run on`}
             data-composer-shortcut="composer.host"
             data-composer-context-control
@@ -136,13 +154,10 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
         {autoEnvironmentLabel ? (
           <ScaleIcon className="size-3 shrink-0" aria-hidden="true" />
         ) : (
-          <EnvironmentMachineIcon
-            kind={activeEnvironment?.machine ?? "server"}
-            className="size-3 shrink-0"
-          />
+          machineIcon
         )}
         <ComposerContextLabel>
-          <SelectValue />
+          {local && !autoEnvironmentLabel ? machineLabel : <SelectValue />}
         </ComposerContextLabel>
       </SharedTooltipTrigger>
       <SelectPopup

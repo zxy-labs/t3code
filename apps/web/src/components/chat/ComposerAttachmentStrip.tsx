@@ -15,6 +15,8 @@ import {
   ImageIcon,
   PaperclipIcon,
   PlayIcon,
+  PlusIcon,
+  Users,
   XIcon,
 } from "lucide-react";
 import { type ComponentProps, type Ref, useLayoutEffect, useRef } from "react";
@@ -31,6 +33,7 @@ import {
   type AttachmentUploadState,
 } from "../../lib/attachmentUploadState";
 import { useAttachmentUploadProgress } from "../../hooks/useAttachmentUploadProgress";
+import { useIsCodexTheme } from "../../hooks/useTheme";
 import { isHeicImageFile } from "../../lib/imageCompression";
 import {
   type PendingSnapShotAnimation,
@@ -772,22 +775,24 @@ export function ComposerAttachInput({
 export function ComposerAttachButton({
   onOpenPicker,
   onPickFolder,
+  onOpenTeams,
 }: {
   readonly onOpenPicker: () => void;
-  /** Present when a folder can be attached; the button then opens a Files / Folder menu. */
   readonly onPickFolder?: (() => void) | undefined;
+  readonly onOpenTeams?: (() => void) | undefined;
 }) {
   const gt = useGT();
+  const isCodexTheme = useIsCodexTheme();
   // The clip's weight sits in its upper loop; 1px down reads as centered on the row.
-  const icon = <PaperclipIcon className="translate-y-px" />;
-  if (onPickFolder === undefined) {
+  const icon = isCodexTheme ? <PlusIcon /> : <PaperclipIcon className="translate-y-px" />;
+  if (!onPickFolder && !onOpenTeams) {
     return (
       <SharedTooltipTrigger
         render={
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size={isCodexTheme ? "icon-sm-pill" : "icon-sm"}
             onPointerDown={(event) => event.preventDefault()}
             onClick={onOpenPicker}
             aria-label={gt`Attach files`}
@@ -812,17 +817,13 @@ export function ComposerAttachButton({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
-                aria-label={gt`Attach files or a folder`}
+                size={isCodexTheme ? "icon-sm-pill" : "icon-sm"}
+                aria-label={onOpenTeams ? gt`More composer controls` : gt`Attach files or a folder`}
               />
             }
           />
         }
-        label={
-          <>
-            <T>Attach files or a folder</T>
-          </>
-        }
+        label={<>{onOpenTeams ? gt`More composer controls` : <T>Attach files or a folder</T>}</>}
       >
         {icon}
       </SharedTooltipTrigger>
@@ -831,10 +832,18 @@ export function ComposerAttachButton({
           <FileIcon />
           <T context="attach menu item, opens a file picker">Files…</T>
         </MenuItem>
-        <MenuItem onClick={onPickFolder}>
-          <FolderIcon />
-          <T context="attach menu item, opens a folder picker">Folder…</T>
-        </MenuItem>
+        {onPickFolder && (
+          <MenuItem onClick={onPickFolder}>
+            <FolderIcon />
+            <T context="attach menu item, opens a folder picker">Folder…</T>
+          </MenuItem>
+        )}
+        {onOpenTeams && (
+          <MenuItem onClick={onOpenTeams}>
+            <Users />
+            {gt`Agent Teams`}
+          </MenuItem>
+        )}
       </MenuPopup>
     </Menu>
   );

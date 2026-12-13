@@ -220,15 +220,7 @@ export function PullRequestsColumn({
               ) : null}
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
-        ) : (
-          <WorkspaceBreadcrumb ariaLabel={gt`Pull requests breadcrumb`}>
-            <WorkspaceBreadcrumbItem current>
-              <h1 className="truncate">
-                <T>Pull requests</T>
-              </h1>
-            </WorkspaceBreadcrumbItem>
-          </WorkspaceBreadcrumb>
-        )}
+        ) : null}
         <div className="min-w-0 flex-1" />
         {condensed ? (
           <div ref={topbarSearchRef} className="flex shrink items-center gap-1.5">
@@ -251,10 +243,22 @@ export function PullRequestsColumn({
         ref={scrollRef}
         className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
       >
-        <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
-          <div className="flex flex-col gap-3">
+        <WorkspacePageContainer width="wide" className="min-h-full gap-5">
+          <div className="flex items-center justify-between gap-3" aria-hidden={condensed}>
+            <WorkspaceBreadcrumb ariaLabel={gt`Pull requests breadcrumb`}>
+              <WorkspaceBreadcrumbItem current>
+                <h1 className="truncate text-2xl font-semibold tracking-tight">
+                  <T>Pull requests</T>
+                </h1>
+              </WorkspaceBreadcrumbItem>
+            </WorkspaceBreadcrumb>
+            {!condensed ? (
+              <PullRequestRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-3 border-b border-border/70 pb-5">
             <div ref={inFlowSearchRef} className="flex flex-wrap items-center gap-2">
-              <div className="min-w-0 basis-full @lg/pr-list:basis-0 @lg/pr-list:flex-1">
+              <div className="min-w-0 basis-full @2xl/pr-list:min-w-48 @2xl/pr-list:basis-0 @2xl/pr-list:flex-1">
                 {searchInput}
               </div>
               {sortMenu}
@@ -270,9 +274,6 @@ export function PullRequestsColumn({
                 options={hostMenuOptions}
                 onChange={(next) => onHost(next === "" ? undefined : next)}
               />
-              {!condensed ? (
-                <PullRequestRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-              ) : null}
             </div>
             <div ref={markerRef} aria-hidden className="-mt-3 h-px w-full" />
           </div>
@@ -297,7 +298,7 @@ function PullRequestRefreshControl({
   return (
     <Button
       size={compact ? "icon-sm" : "icon"}
-      variant={compact ? "ghost" : "outline"}
+      variant="ghost"
       aria-label={gt`Refresh pull requests`}
       onClick={onRefresh}
       disabled={refreshing}

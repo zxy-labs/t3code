@@ -63,6 +63,7 @@ import {
   Globe2,
   MessagesSquare,
   Plus,
+  Search,
   TerminalSquare,
   Volume2Icon,
   VolumeOffIcon,
@@ -99,6 +100,7 @@ import { readLocalApi } from "~/localApi";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { Button } from "~/components/ui/button";
 import { AndroidIcon, AppleIcon } from "~/components/Icons";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { Kbd } from "~/components/ui/kbd";
 import {
   Menu,
@@ -114,7 +116,7 @@ import { useBrowserDefaults } from "~/browser/browserDefaults";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
-import { useTheme } from "~/hooks/useTheme";
+import { useIsCodexTheme, useTheme } from "~/hooks/useTheme";
 import { useDeviceState } from "~/state/device";
 import type { PreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
 import {
@@ -421,7 +423,9 @@ function RightPanelEmptyState(props: {
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const isCodexTheme = useIsCodexTheme();
   const [highlight, setHighlight] = useState(-1);
+  const [launcherQuery, setLauncherQuery] = useState("");
 
   const actions = [
     {
@@ -528,7 +532,14 @@ function RightPanelEmptyState(props: {
 
   type SurfaceAction = (typeof actions)[number];
 
-  const availableActions = actions.filter((action) => action.available);
+  const query = isCodexTheme ? launcherQuery.trim().toLowerCase() : "";
+  const matches = query
+    ? actions.filter((action) => messages(action.label).toLowerCase().includes(query))
+    : actions;
+  const availableActions = matches.filter((action) => action.available);
+  const visibleActions = isCodexTheme
+    ? [...availableActions, ...matches.filter((action) => !action.available)]
+    : actions;
   const highlightIndex =
     availableActions.length === 0 ? -1 : Math.min(highlight, availableActions.length - 1);
 
@@ -600,16 +611,57 @@ function RightPanelEmptyState(props: {
         props.open ? availableActions.map((action) => action.shortcut).join("") : undefined
       }
       className={cn(
-        "scrollbar-gutter-both flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 outline-none",
+        "scrollbar-gutter-both flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 outline-none codex:items-start",
         "pb-(--workspace-topbar-height)",
       )}
     >
-      <div className="w-full max-w-xs py-6">
-        <h3 className="mb-3 text-center font-medium text-foreground text-sm">
+      <div className="w-full max-w-xs py-6 codex:my-auto codex:max-w-sm">
+        <h3 className="mb-3 text-center font-medium text-foreground text-sm codex:mb-5 codex:text-start codex:text-xl codex:tracking-tight">
           <T>Open a surface</T>
         </h3>
+        {isCodexTheme ? (
+          <div className="mb-3">
+            <InputGroup size="lg" role="search">
+              <InputGroupAddon>
+                <Search aria-hidden="true" />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="search"
+                value={launcherQuery}
+                onChange={(event) => {
+                  setLauncherQuery(event.currentTarget.value);
+                  setHighlight(-1);
+                }}
+                onKeyDown={(event) => {
+                  if (
+                    event.nativeEvent.isComposing ||
+                    event.key === "ArrowLeft" ||
+                    event.key === "ArrowRight"
+                  ) {
+                    event.stopPropagation();
+                  } else if (event.key === "Enter") {
+                    event.preventDefault();
+                    availableActions[Math.max(0, highlightIndex)]?.onClick();
+                  } else if (event.key === "Escape" && launcherQuery) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setLauncherQuery("");
+                    setHighlight(-1);
+                  }
+                }}
+                placeholder={gt`Search`}
+                aria-label={gt`Search`}
+              />
+            </InputGroup>
+          </div>
+        ) : null}
         <div className="flex flex-col gap-0.5">
-          {actions.map((action) =>
+          {visibleActions.length === 0 ? (
+            <p role="status" className="px-2.5 py-4 text-sm text-muted-foreground">
+              <T>No matching actions.</T>
+            </p>
+          ) : null}
+          {visibleActions.map((action) =>
             action.available ? (
               <div
                 key={action.label}
@@ -627,7 +679,7 @@ function RightPanelEmptyState(props: {
                   onFocus={"onPreload" in action ? action.onPreload : undefined}
                   onClick={action.onClick}
                   className={cn(
-                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm transition-colors group-hover:bg-accent/60",
+                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm transition-colors group-hover:bg-accent/60 codex:h-10 codex:gap-3 codex:focus-visible:outline-ring",
                     isHighlighted(action) &&
                       "bg-accent/60 forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
                   )}
@@ -678,7 +730,7 @@ function RightPanelEmptyState(props: {
                   <div
                     tabIndex={0}
                     aria-disabled="true"
-                    className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm opacity-50"
+                    className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm opacity-50 codex:h-10 codex:gap-3"
                   >
                     {actionIcon(action, "size-4")}
                     <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
@@ -1268,7 +1320,7 @@ function RightPanelTab(
                   onStartRename(surface.id);
                 }
               }}
-              className="cursor-pointer flex min-w-0 items-center before:absolute before:inset-0 before:-z-10 before:rounded-md codex:before:rounded-full codex:focus-visible:outline-none codex:focus-visible:before:ring-2 codex:focus-visible:before:ring-inset codex:focus-visible:before:ring-ring"
+              className="cursor-pointer flex min-w-0 items-center before:absolute before:inset-0 before:-z-10 before:rounded-md codex:before:rounded-lg codex:focus-visible:outline-none codex:focus-visible:before:ring-2 codex:focus-visible:before:ring-inset codex:focus-visible:before:ring-ring"
               aria-pressed={props.active || props.selected}
               aria-label={
                 tabActivityState === null
@@ -1319,14 +1371,14 @@ function RightPanelTab(
       ref={setNodeRef}
       style={{ transform: translation, transition }}
       className={cn(
-        "cursor-pointer group/tab relative isolate flex h-6 max-w-36 shrink-0 items-center gap-0.5 rounded-md pr-2 pl-1.5 text-xs codex:h-7 codex:gap-1 codex:rounded-full codex:px-2",
+        "cursor-pointer group/tab relative isolate flex h-6 max-w-36 shrink-0 items-center gap-0.5 rounded-md pr-2 pl-1.5 text-xs codex:h-7 codex:gap-1.5 codex:rounded-lg codex:px-2.5",
         props.ownsDesktopTitleBar && "[-webkit-app-region:no-drag]",
         props.active
           ? "bg-accent text-foreground"
           : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
         props.active &&
           !props.selected &&
-          "codex:bg-(--surface-raised) codex:inset-ring-1 codex:inset-ring-border codex:shadow-xs",
+          "codex:bg-popover codex:inset-ring-1 codex:inset-ring-border/80 codex:shadow-xs",
         props.selected &&
           "bg-primary/15 text-foreground ring-1 ring-inset ring-primary/50 hover:bg-primary/20",
         props.selected &&

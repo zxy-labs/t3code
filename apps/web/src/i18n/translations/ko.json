@@ -9535,8 +9535,6 @@
     "을(를) 사용할 수 없습니다. 제공자를 바꾸려면 새 스레드를 시작하세요."
   ],
   "23272f8283b03525": "모델 검색...",
-  "7c8d8879807f87f4": "간략히 보기",
-  "31339673e5f0d894": "더 보기",
   "15d6b137becbec62": "이용 불가",
   "0b22b1c734847fe6": [
     [
@@ -15059,7 +15057,15 @@
   "e05df18a60c4310e": "공유 정책",
   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "초"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "제공자 상태 확인 간격",
   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
   "4105164e21ea3baf": "호스트 전원 모니터",
@@ -22344,7 +22350,13 @@
   "aefb74928bd5de6a": "정리",
   "4412f47232ce48f8": "넘기기",
   "079c938b15263152": [
-    ["count", "plural", { "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"]
+      }
+    ]
   ],
   "41c31c6ea26aba37": "분류",
   "cdba86ce40c29852": "전달",
@@ -22370,5 +22382,61 @@
   "020d18c320e5dd3f": "아래로 이동",
   "f706aecb14cff5d5": ["입력: ", ["tokens"], ", ", ["cached"], " 캐시됨"],
   "4dfea773d58f15a8": ["입력: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["출력: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["출력: ", ["tokens"]],
+  "3f48622f8427c118": "Reasoning Effort",
+  "57f0a5f7aa270d48": "Thought Level",
+  "8415e6cebf66fb0c": "Cyber Access",
+  "4235b2df6045932e": "Service Tier",
+  "237a95cad30617e4": "Fast Mode",
+  "553a807432c536e0": "Context Window",
+  "2be00fcfdfe307cc": "Thinking",
+  "f5d25b484c45e74f": "Mode",
+  "d91c87906a6831d8": "Session Mode",
+  "cc4c0e6bf0b32dc2": "지속",
+  "5474603cad54e7d0": "Ultrafast",
+  "38544b9cd39a74a3": "Standard",
+  "bef7c8feee1d4a82": "Daybreak Blue",
+  "18e9d0a791121784": "Daybreak Red",
+  "13e08f2e2f45dc4c": "None",
+  "e295a894d2358baf": "Off",
+  "7e657520719d0ad3": "Minimal",
+  "13f6ec0ead78aa2b": "Extra Low",
+  "2e428a61d9a8d48b": "Low",
+  "e013e361c38a9916": "Medium",
+  "8c00d10de59501b4": "High",
+  "d277f1bb54cd06f8": "Extra High",
+  "4948f09be3472181": "Max",
+  "76c518bf5793887a": "Ultra",
+  "556b26121e738d34": "Default",
+  "50661cb632d3aa32": "Standard",
+  "377e818bbbb23821": "Auto",
+  "2f591cca08a57378": "Adaptive",
+  "111022eef7175027": "Unknown",
+  "99d9293272bb8351": "2x speed, increased usage",
+  "120ba6543f19ea4a": "Even faster, more expensive",
+  "c176a39ddc135bb3": "xhigh effort plus multi-agent workflow orchestration",
+  "22e294baf0c8c299": "계속 누르면 활성화",
+  "69f74cc3aa47fb4b": "더 빠르게",
+  "c3de7cbbdf747716": "더 깊게",
+  "ce20dc32ae11afab": "이전 추론 수준으로 돌아가기",
+  "45fce5905acd9d86": "클릭하거나 오른쪽으로 드래그한 채로 길게 누르면 ‘지속’ 모드가 켜집니다",
+  "79c69452924d4eb9": "표준 응답 속도",
+  "00f726b9364527ec": "모델 속도",
+  "568020eaad8533c7": "놓으면 취소",
+  "2b8baf3f83438a27": "사용 한도가 더 빨리 소진됩니다",
+  "e40fae9c1d121ddc": ["Speed: ", ["speed"]],
+  "0270e90267d61306": "Done",
+  "c626093c57d662d0": "고양이 쓰다듬기",
+  "b33170f529f000d0": "이 컴퓨터",
+  "c36c23be384f23a0": "무엇이든 물어보세요",
+  "aed7995441d9e6e3": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "에서 무엇을 만들까요?"
+  ],
+  "7396d44bd1e6a2d7": "Clear search",
+  "189f0ba3e3edc4ca": "Search results",
+  "04d2c341dbf608ed": "Workspace navigation"
 }

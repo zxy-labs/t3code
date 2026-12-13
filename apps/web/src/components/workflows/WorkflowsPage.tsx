@@ -219,7 +219,7 @@ export function WorkflowsPage() {
     >
       <div className="flex min-h-0 min-w-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
-          <WorkspacePageHeader electron={isElectron} className="border-b">
+          <WorkspacePageHeader electron={isElectron} className="border-b border-border/60">
             <WorkspaceBreadcrumb ariaLabel={gt`Workflows breadcrumb`} className="flex-1">
               <WorkspaceBreadcrumbItem current={!editing}>
                 {editing ? (
@@ -233,7 +233,7 @@ export function WorkflowsPage() {
                     </WorkspaceBreadcrumbText>
                   </button>
                 ) : (
-                  <h1 className="truncate">
+                  <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">
                     <T>Workflows</T>
                   </h1>
                 )}
@@ -245,7 +245,7 @@ export function WorkflowsPage() {
                   </WorkspaceBreadcrumbSeparator>
                   <WorkspaceBreadcrumbItem current={search.file === undefined}>
                     {search.file === undefined ? (
-                      <h1 className="truncate">
+                      <h1 className="truncate text-base font-semibold tracking-tight">
                         <T context="workflow definition files">Definitions</T>
                       </h1>
                     ) : (
@@ -287,7 +287,7 @@ export function WorkflowsPage() {
               >
                 <SelectTrigger
                   size="sm"
-                  className="w-auto max-w-72"
+                  className="w-auto max-w-28 sm:max-w-52 xl:max-w-72"
                   aria-label={gt({ context: "a T3 Code server to pick" })`Environment`}
                 >
                   <SelectValue>
@@ -316,7 +316,7 @@ export function WorkflowsPage() {
             {environmentId === null || editing ? null : (
               <ToggleGroup
                 aria-label={gt`How to show workflows`}
-                size="sm"
+                variant="segmented"
                 value={[queue ? "queue" : "all"]}
                 onValueChange={(next) => {
                   if (next[0] === "queue" || next[0] === "all") switchView(next[0]);
@@ -335,7 +335,7 @@ export function WorkflowsPage() {
             {environmentId === null || editing ? null : (
               <Button
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 aria-label={gt({ context: "workflow definition files" })`Definitions`}
                 onClick={() => openDefinitions(null)}
               >

@@ -64,6 +64,7 @@ import { msg, T, useGT, useLocale, useMessages, Var, plural, part, type Msg } fr
 import { m } from "../../i18n/messages";
 
 import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
+import { useIsCodexTheme } from "../../hooks/useTheme";
 import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { usePrimaryCloudLinkState } from "../../cloud/cloudLinkState";
@@ -419,6 +420,7 @@ export function ScheduledTasksSettings(target: {
 }) {
   const setting = useSearchableSetting();
   const gt = useGT();
+  const isCodexTheme = useIsCodexTheme();
   const { scope, environments, connectedEnvironments, environment } = useSettingsScope();
   const [editor, setEditor] = useState<{
     environmentId: EnvironmentId;
@@ -484,25 +486,27 @@ export function ScheduledTasksSettings(target: {
     ? (template: Partial<DraftState>) =>
         setEditor({ environmentId: creationEnvironment.environmentId, task: null, template })
     : undefined;
+  const createTaskButton = (
+    <Button
+      size={isCodexTheme ? "sm" : "xs"}
+      variant={isCodexTheme ? "default" : "ghost-muted"}
+      disabled={!creationEnvironment}
+      onClick={() =>
+        creationEnvironment &&
+        setEditor({ environmentId: creationEnvironment.environmentId, task: null })
+      }
+    >
+      <PlusIcon className="size-3" />
+      <T>New task</T>
+    </Button>
+  );
   return (
-    <SettingsPageContainer>
+    <SettingsPageContainer scopeAction={isCodexTheme ? createTaskButton : null}>
       <SettingsSection
         {...setting("scheduled-tasks")}
         variant="plain"
-        headerAction={
-          <Button
-            size="xs"
-            variant="ghost-muted"
-            disabled={!creationEnvironment}
-            onClick={() =>
-              creationEnvironment &&
-              setEditor({ environmentId: creationEnvironment.environmentId, task: null })
-            }
-          >
-            <PlusIcon className="size-3" />
-            <T>New task</T>
-          </Button>
-        }
+        hideTitle={isCodexTheme}
+        headerAction={isCodexTheme ? null : createTaskButton}
       >
         {scope.kind === "unavailable" ? (
           <SettingsSection title={gt`Unavailable selection`}>

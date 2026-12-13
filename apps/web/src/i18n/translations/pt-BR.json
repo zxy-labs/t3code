@@ -10182,8 +10182,6 @@
     " não está disponível nesta thread. Inicie uma nova thread para trocar de provedor."
   ],
   "23272f8283b03525": "Pesquisar modelos...",
-  "7c8d8879807f87f4": "Mostrar menos",
-  "31339673e5f0d894": "Mostrar mais",
   "15d6b137becbec62": "Indisponível",
   "0b22b1c734847fe6": [
     [
@@ -15981,7 +15979,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -23584,5 +23591,62 @@
   "020d18c320e5dd3f": "Mover para baixo",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]],
+  "3f48622f8427c118": "Reasoning Effort",
+  "57f0a5f7aa270d48": "Thought Level",
+  "8415e6cebf66fb0c": "Cyber Access",
+  "4235b2df6045932e": "Service Tier",
+  "237a95cad30617e4": "Fast Mode",
+  "553a807432c536e0": "Context Window",
+  "2be00fcfdfe307cc": "Thinking",
+  "f5d25b484c45e74f": "Mode",
+  "d91c87906a6831d8": "Session Mode",
+  "cc4c0e6bf0b32dc2": "Persistente",
+  "5474603cad54e7d0": "Ultrafast",
+  "38544b9cd39a74a3": "Standard",
+  "bef7c8feee1d4a82": "Daybreak Blue",
+  "18e9d0a791121784": "Daybreak Red",
+  "13e08f2e2f45dc4c": "None",
+  "e295a894d2358baf": "Off",
+  "7e657520719d0ad3": "Minimal",
+  "13f6ec0ead78aa2b": "Extra Low",
+  "2e428a61d9a8d48b": "Low",
+  "e013e361c38a9916": "Medium",
+  "8c00d10de59501b4": "High",
+  "d277f1bb54cd06f8": "Extra High",
+  "4948f09be3472181": "Max",
+  "76c518bf5793887a": "Ultra",
+  "556b26121e738d34": "Default",
+  "50661cb632d3aa32": "Standard",
+  "377e818bbbb23821": "Auto",
+  "2f591cca08a57378": "Adaptive",
+  "111022eef7175027": "Unknown",
+  "99d9293272bb8351": "2x speed, increased usage",
+  "120ba6543f19ea4a": "Even faster, more expensive",
+  "c176a39ddc135bb3": "xhigh effort plus multi-agent workflow orchestration",
+  "22e294baf0c8c299": "Continue pressionando para ativar",
+  "69f74cc3aa47fb4b": "Mais rápido",
+  "c3de7cbbdf747716": "Mais a fundo",
+  "ce20dc32ae11afab": "Voltar ao nível de raciocínio anterior",
+  "45fce5905acd9d86": "Clique ou arraste para a direita e mantenha pressionado para ativar o modo Persistente",
+  "79c69452924d4eb9": "Velocidade de resposta padrão",
+  "00f726b9364527ec": "Velocidade do modelo",
+  "568020eaad8533c7": "Solte para cancelar",
+  "2b8baf3f83438a27": "Consome sua cota mais rápido",
+  "e40fae9c1d121ddc": ["Speed: ", ["speed"]],
+  "0270e90267d61306": "Done",
+  "c626093c57d662d0": "Fazer carinho no gato",
+  "b33170f529f000d0": "Este computador",
+  "c36c23be384f23a0": "Pergunte o que quiser",
+  "aed7995441d9e6e3": [
+    "O que você quer que a gente crie em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
+  ],
+  "7396d44bd1e6a2d7": "Clear search",
+  "189f0ba3e3edc4ca": "Search results",
+  "04d2c341dbf608ed": "Workspace navigation"
 }

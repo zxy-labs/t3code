@@ -3,6 +3,7 @@ import { createModelSelection } from "@t3tools/shared/model";
 import { T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, memo, use, useId, useRef, useState } from "react";
 
+import { cn } from "~/lib/utils";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -61,7 +62,11 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
                   data-composer-shortcut="composer.mode"
                   size={size}
                   // Mirrors the model trigger's trailing pe-1 so the gaps on both sides of the chip match.
-                  className="ps-1.5"
+                  className={cn(
+                    "ps-1.5 in-data-welcome-footer:text-(length:--codex-welcome-label)!",
+                    props.runtimeMode === "full-access" &&
+                      "codex:text-(--codex-permission-accent) codex:hover:text-(--codex-permission-accent)",
+                  )}
                   aria-label={gt`Permissions: ${{ mode: runtimeModeOption.label }}`}
                 />
               }
@@ -72,11 +77,17 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
             icon={RuntimeModeIcon}
             size={size}
             // Match the label, not full foreground: the chip's presence already marks the mode.
-            {...(props.emphasized ? { className: "text-current" } : {})}
+            className={cn(
+              (props.emphasized || props.runtimeMode === "full-access") && "text-current",
+              accessDisplay === "label" &&
+                "@min-[420px]/composer-surface:[[data-welcome-footer]_[data-composer-block-icon-only=false]_&]:hidden",
+            )}
           />
           <span
             data-composer-control-label
-            className={accessDisplay === "icon" ? "sr-only" : undefined}
+            className={
+              accessDisplay === "icon" ? "sr-only" : "codex:@max-[420px]/composer-surface:sr-only"
+            }
           >
             {runtimeModeOption.label}
           </span>
@@ -211,6 +222,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
   alternateShortcutLabel: string | null;
   stopShortcutLabel?: string | null;
   voiceInputActive?: boolean;
+  voiceInputPrimary?: boolean;
   isSendBusy: boolean;
   isSendHeld?: boolean;
   sendDisabledReason: string | null;
@@ -242,6 +254,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
         alternateShortcutLabel={props.alternateShortcutLabel}
         stopShortcutLabel={props.stopShortcutLabel ?? null}
         voiceInputActive={props.voiceInputActive ?? false}
+        voiceInputPrimary={props.voiceInputPrimary ?? false}
         isSendBusy={props.isSendBusy}
         isSendHeld={props.isSendHeld ?? false}
         sendDisabledReason={props.sendDisabledReason}

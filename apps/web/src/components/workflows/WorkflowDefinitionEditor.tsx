@@ -511,9 +511,9 @@ export default function WorkflowDefinitionEditor({
     <div className="flex min-h-0 flex-1 flex-col">
       {between}
       <div className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-3xl space-y-3 p-4 sm:p-6">
-          <div className="flex items-start gap-3">
-            <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+        <div className="mx-auto w-full max-w-4xl space-y-6 px-5 py-6 sm:px-6 sm:py-10">
+          <div className="flex flex-wrap items-start gap-4">
+            <p className="min-w-0 flex-1 basis-64 text-sm leading-6 break-words text-muted-foreground">
               <T>
                 Every file in{" "}
                 <code className="font-mono text-foreground">
@@ -523,7 +523,7 @@ export default function WorkflowDefinitionEditor({
               </T>
             </p>
             {single || !canChange ? null : naming === null ? (
-              <Button size="sm" variant="outline" onClick={() => setNaming("")}>
+              <Button size="sm" onClick={() => setNaming("")}>
                 <PlusIcon />
                 <T>New file</T>
               </Button>
@@ -553,19 +553,19 @@ export default function WorkflowDefinitionEditor({
             )}
           </div>
           {files.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+            <p className="rounded-xl bg-muted/40 px-6 py-12 text-center text-sm text-muted-foreground">
               <T>
                 No workflows yet. Make the first file here, or ask an agent to write one in that
                 folder.
               </T>
             </p>
           ) : (
-            <ul className="divide-y rounded-lg border">
+            <ul className="space-y-1 border-t border-border/70 pt-3">
               {files.map((candidate) => (
                 <li key={candidate.name}>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-start hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     onClick={() => open(candidate.name)}
                   >
                     <FileCode2Icon className="size-4 shrink-0 text-muted-foreground" />

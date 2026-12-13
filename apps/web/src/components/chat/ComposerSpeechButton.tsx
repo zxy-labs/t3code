@@ -1,7 +1,7 @@
 import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import { speechModelDownloadPercent } from "@t3tools/shared/speech";
 import { msg, useGT, useMessages } from "gt-react";
-import { MicIcon, XIcon } from "lucide-react";
+import { AudioLinesIcon, MicIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, type PointerEvent } from "react";
 
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
@@ -78,6 +78,7 @@ export function StopGlyph() {
 
 type SpeechControlsProps = {
   state: VoiceInputState;
+  primary?: boolean;
   shortcutLabel?: string | null | undefined;
   disabled?: boolean | undefined;
   /** Compact matches the `xs` buttons beside text-field editors. */
@@ -132,7 +133,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
       render={
         <Button
           type="button"
-          size={props.size === "compact" ? "icon-xs" : "icon-sm"}
+          size={props.primary ? "sm-pill" : props.size === "compact" ? "icon-xs" : "icon-sm"}
           variant="ghost"
           aria-label={label}
           aria-busy={!idle && !recording ? true : undefined}
@@ -155,7 +156,23 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
         </>
       }
     >
-      {idle ? <MicIcon /> : recording ? <StopGlyph /> : <Spinner aria-hidden size="sm" />}
+      {idle ? (
+        <>
+          <MicIcon className={props.primary ? "size-3.5 text-foreground" : undefined} />
+          {props.primary && (
+            <span
+              aria-hidden="true"
+              className="ms-2 -me-2.5 flex size-7 items-center justify-center rounded-full bg-foreground"
+            >
+              <AudioLinesIcon className="size-3.5 text-background" />
+            </span>
+          )}
+        </>
+      ) : recording ? (
+        <StopGlyph />
+      ) : (
+        <Spinner aria-hidden size="sm" />
+      )}
     </SharedTooltipTrigger>
   );
 }

@@ -95,7 +95,7 @@ export function PairingRouteSurface({
         description={describeAuthGate(auth.bootstrapMethods, messages)}
       />
 
-      <form className="mt-6 space-y-4" onSubmit={(event) => void handleSubmit(event)}>
+      <form className="mt-6 space-y-5" onSubmit={(event) => void handleSubmit(event)}>
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor="pairing-token">
             <T>Pairing token</T>
@@ -121,13 +121,12 @@ export function PairingRouteSurface({
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button disabled={isSubmitting} size="sm" type="submit">
+          <Button disabled={isSubmitting} type="submit">
             {isSubmitting ? gt`Pairing...` : gt`Continue`}
           </Button>
           <Button
             disabled={isSubmitting}
             onClick={() => window.location.reload()}
-            size="sm"
             variant="outline"
           >
             <T>Reload app</T>
@@ -135,7 +134,7 @@ export function PairingRouteSurface({
         </div>
       </form>
 
-      <div className="mt-6 rounded-lg border border-border/70 bg-background/55 px-3 py-3 text-xs leading-relaxed text-muted-foreground">
+      <div className="mt-6 border-t border-border/70 pt-4 text-xs leading-relaxed text-muted-foreground">
         {describeSupportedMethods(auth.bootstrapMethods, messages)}
       </div>
     </StandalonePage>
@@ -235,10 +234,10 @@ export function HostedPairingRouteSurface() {
       />
 
       {request ? (
-        <div className="mt-5 rounded-lg border border-border/70 bg-background/55 px-3 py-3 text-xs leading-relaxed text-muted-foreground">
+        <div className="mt-5 rounded-xl bg-muted/60 px-4 py-3 text-sm leading-relaxed break-words text-muted-foreground">
           <T>
             Host:{" "}
-            <span className="font-mono text-foreground/80">
+            <span className="font-mono text-foreground">
               <Var>{origin ?? request.host}</Var>
             </span>
           </T>
@@ -259,11 +258,10 @@ export function HostedPairingRouteSurface() {
       <div className="mt-6 flex flex-wrap gap-2">
         {status === "confirm" ? (
           <>
-            <Button size="sm" onClick={() => void submitHostedPairingRequest()}>
+            <Button onClick={() => void submitHostedPairingRequest()}>
               <T>Add backend</T>
             </Button>
             <Button
-              size="sm"
               variant="outline"
               onClick={() => {
                 stripPairingTokenFromUrl();
@@ -274,16 +272,16 @@ export function HostedPairingRouteSurface() {
             </Button>
           </>
         ) : status === "pairing" ? (
-          <Button disabled size="sm">
+          <Button disabled>
             <T>Pairing...</T>
           </Button>
         ) : canRetry ? (
-          <Button size="sm" onClick={() => void submitHostedPairingRequest()}>
+          <Button onClick={() => void submitHostedPairingRequest()}>
             <T>Try again</T>
           </Button>
         ) : null}
         {status === "paired" ? (
-          <Button size="sm" variant="outline" onClick={() => (window.location.href = "/")}>
+          <Button onClick={() => (window.location.href = "/")}>
             <T>Open app</T>
           </Button>
         ) : null}

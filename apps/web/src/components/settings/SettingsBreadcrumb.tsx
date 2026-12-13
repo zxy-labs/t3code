@@ -20,10 +20,24 @@ function settingsBreadcrumbLabel(pathname: string): string | null {
   return SETTINGS_BREADCRUMB_LABELS[normalizedPathname] ?? null;
 }
 
-export function SettingsBreadcrumb({ pathname }: { pathname: string }) {
+export function SettingsBreadcrumb({
+  pathname,
+  asHeading,
+}: {
+  pathname: string;
+  asHeading?: boolean;
+}) {
   const gt = useGT();
   const m = useMessages();
   const sectionLabel = settingsBreadcrumbLabel(pathname);
+
+  if (asHeading) {
+    return (
+      <h1 className="truncate text-xl font-semibold tracking-tight md:text-2xl">
+        {m(sectionLabel ?? SETTINGS_LABEL)}
+      </h1>
+    );
+  }
 
   return (
     <WorkspaceBreadcrumb ariaLabel={gt`Settings breadcrumb`}>

@@ -10,7 +10,7 @@ import {
 import { managedRuntimeModeCeilingMessage } from "@t3tools/client-runtime/contract-labels";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { isLoopbackHost } from "@t3tools/shared/preview";
-import { EyeIcon, type LucideIcon } from "lucide-react";
+import { CheckIcon, EyeIcon, type LucideIcon } from "lucide-react";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -288,7 +288,7 @@ export function McpConsent({
           )
         }
       />
-      <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+      <dl className="mt-5 grid gap-x-4 gap-y-1 rounded-xl bg-muted/60 px-4 py-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-2">
         <dt className="text-muted-foreground">
           <T context="the app requesting access">App</T>
         </dt>
@@ -321,12 +321,12 @@ export function McpConsent({
           )}
         </dd>
       </dl>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
         <T>Only approve a sign-in you just started.</T>
       </p>
 
       <form
-        className="mt-6 space-y-5"
+        className="mt-6 space-y-6"
         onSubmit={(event) => {
           event.preventDefault();
           if (canApprove) void decide("approve", details);
@@ -399,7 +399,7 @@ export function McpConsent({
           </Alert>
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 border-t border-border/70 pt-5">
           <Button disabled={!canApprove} type="submit">
             {pending === "approve"
               ? gt`Approving…`
@@ -471,11 +471,11 @@ export function AccessOption({
       value={access}
       disabled={disabledReason !== undefined}
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-left outline-none transition-[background-color,border-color,box-shadow]",
+        "flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-left outline-none transition-colors data-disabled:cursor-not-allowed",
         "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
         selected
-          ? "border-primary bg-background ring-2 ring-inset ring-primary/25 dark:border-transparent dark:bg-primary/10 dark:ring-1 dark:ring-primary/30"
-          : "border-border bg-background hover:bg-muted/50 dark:border-transparent dark:bg-white/[0.035] dark:hover:bg-accent",
+          ? "border-foreground/50 bg-muted/70"
+          : "border-border/80 bg-transparent hover:bg-muted/40",
       )}
     >
       <Icon
@@ -488,9 +488,12 @@ export function AccessOption({
       <span className="min-w-0">
         <span className="block text-sm font-medium text-foreground">{messages(label)}</span>
         {detail === null ? null : (
-          <span className="block text-xs text-muted-foreground">{detail}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+            {detail}
+          </span>
         )}
       </span>
+      {selected ? <CheckIcon aria-hidden className="ms-auto mt-0.5 size-4 shrink-0" /> : null}
     </RadioPrimitive.Root>
   );
 }

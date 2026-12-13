@@ -1,6 +1,6 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { T, useGT } from "gt-react";
-import { MessageSquareDashedIcon, PlusIcon } from "lucide-react";
+import { FolderOpenIcon, MessageSquareDashedIcon, PlusIcon } from "lucide-react";
 
 import { openCommandPalette } from "../commandPaletteBus";
 import { isElectron } from "../env";
@@ -27,9 +27,14 @@ export function NoProjectsHero() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
         {/* The desktop window only moves where CSS opts in, so keep a titlebar strip. */}
         {isElectron ? <WorkspacePageHeader electron /> : null}
-        <Empty size="hero" className="flex-1">
-          <div className="w-full max-w-lg px-8 py-12">
-            <EmptyHeader className="max-w-none">
+        <div className="scrollbar-gutter-both flex min-h-0 flex-1 overflow-y-auto">
+          <Empty size="hero" className="my-auto">
+            <FolderOpenIcon
+              aria-hidden
+              className="size-9 text-muted-foreground"
+              strokeWidth={1.5}
+            />
+            <EmptyHeader>
               <EmptyTitle>
                 <T>What should we work on?</T>
               </EmptyTitle>
@@ -38,25 +43,24 @@ export function NoProjectsHero() {
                   ? gt`Add a project to start your first thread.`
                   : gt`Add a project, or start without one.`}
               </EmptyDescription>
-              <div className="mt-6 flex justify-center gap-2">
-                <Button size="sm" onClick={() => openCommandPalette({ open: "add-project" })}>
-                  <PlusIcon className="size-4" />
-                  <T>Add project</T>
-                </Button>
-                {scratchTargetEnvironmentId === null ? null : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void startScratchThread(scratchTargetEnvironmentId)}
-                  >
-                    <MessageSquareDashedIcon className="size-4" />
-                    <T>Start without a project</T>
-                  </Button>
-                )}
-              </div>
             </EmptyHeader>
-          </div>
-        </Empty>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => openCommandPalette({ open: "add-project" })}>
+                <PlusIcon className="size-4" />
+                <T>Add project</T>
+              </Button>
+              {scratchTargetEnvironmentId === null ? null : (
+                <Button
+                  variant="outline"
+                  onClick={() => void startScratchThread(scratchTargetEnvironmentId)}
+                >
+                  <MessageSquareDashedIcon className="size-4" />
+                  <T>Start without a project</T>
+                </Button>
+              )}
+            </div>
+          </Empty>
+        </div>
       </div>
     </SidebarInset>
   );

@@ -47,10 +47,10 @@ function PullRequestGroupHeader({
   const resolve = useMessages();
   const Icon = GROUP_ICONS[group.key] ?? LayersIcon;
   return (
-    <div className="flex items-center gap-2 px-3 pb-1 text-xs font-medium text-muted-foreground/70">
+    <div className="flex items-center gap-2 px-3 pb-2 text-sm font-medium text-foreground">
       <Icon aria-hidden className="size-3.5 shrink-0" />
       <h2 className="shrink-0">{resolve(group.label)}</h2>
-      <span className="shrink-0 tabular-nums text-muted-foreground/50">{count}</span>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{count}</span>
       <Separator className="min-w-2 flex-1" />
     </div>
   );
@@ -97,7 +97,7 @@ export function PullRequestListGroups({
   const counts = new Map(groups.map((group) => [group.key, group.entries.length]));
   return (
     <PullRequestSpeedModeProvider>
-      <div className={cn("space-y-3", sweepingKeys.size > 0 && "**:pointer-events-none")}>
+      <div className={cn("space-y-6", sweepingKeys.size > 0 && "**:pointer-events-none")}>
         {shownGroups.map((group) => (
           <div key={group.key} className="space-y-0.5">
             {group.label ? (

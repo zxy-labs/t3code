@@ -1,4 +1,8 @@
-import type { ModelSelection, ProviderOptionDescriptor } from "@t3tools/contracts";
+import type {
+  ModelSelection,
+  ProviderOptionChoice,
+  ProviderOptionDescriptor,
+} from "@t3tools/contracts";
 import {
   buildProviderOptionSelectionsFromDescriptors,
   getProviderOptionCurrentLabel,
@@ -6,8 +10,119 @@ import {
   isClaudeUltrathinkPrompt,
 } from "@t3tools/shared/model";
 import { REASONING_EFFORT_OPTION_IDS } from "./state/threadExecution.ts";
-import { mFallback, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
+import { mFallback, msg, type M, type Msg } from "gt-i18n";
+
+const DESCRIPTOR_LABELS_BY_LABEL: Readonly<Record<string, string | Msg>> = {
+  Reasoning: msg({ context: "model option name" })`Reasoning`,
+  "Reasoning effort": msg("Reasoning effort"),
+  "Reasoning Effort": msg({ context: "model option name" })`Reasoning Effort`,
+  Effort: msg({ context: "model option name" })`Effort`,
+  "Thought Level": msg({ context: "model option name" })`Thought Level`,
+  "Cyber Access": msg({ context: "Codex model access program option" })`Cyber Access`,
+  "Service Tier": msg({ context: "model response speed tier option" })`Service Tier`,
+  "Fast Mode": msg({ context: "model fast mode toggle" })`Fast Mode`,
+  "Context Window": msg({ context: "model context window option" })`Context Window`,
+  Thinking: msg({ context: "model thinking option" })`Thinking`,
+  Agent: msg({ context: "model option name" })`Agent`,
+  Mode: msg({ context: "agent session mode option" })`Mode`,
+  "Session Mode": msg({ context: "agent session mode option" })`Session Mode`,
+};
+
+const PERSISTENT_EFFORT = msg({ context: "reasoning effort level" })`Persistent`;
+
+const CHOICE_LABELS_BY_DESCRIPTOR_AND_LABEL: Readonly<
+  Record<string, Readonly<Record<string, string | Msg>>>
+> = {
+  reasoningEffort: {
+    persistent: PERSISTENT_EFFORT,
+    Persistent: PERSISTENT_EFFORT,
+  },
+  serviceTier: {
+    Standard: msg({ context: "response speed" })`Standard`,
+    Fast: msg({ context: "response speed" })`Fast`,
+    Ultrafast: msg({ context: "response speed" })`Ultrafast`,
+  },
+  cyberAccessProgram: {
+    Standard: msg({ context: "model access program choice" })`Standard`,
+    "Daybreak Blue": msg({ context: "Codex cyber access program" })`Daybreak Blue`,
+    "Daybreak Red": msg({ context: "Codex cyber access program" })`Daybreak Red`,
+  },
+};
+
+const COMMON_CHOICE_LABELS_BY_LABEL: Readonly<Record<string, string | Msg>> = {
+  None: msg({ context: "reasoning effort level" })`None`,
+  Off: msg({ context: "reasoning effort level" })`Off`,
+  Minimal: msg({ context: "reasoning effort level" })`Minimal`,
+  "Extra Low": msg({ context: "reasoning effort level" })`Extra Low`,
+  Low: msg({ context: "reasoning effort level" })`Low`,
+  Medium: msg({ context: "reasoning effort level" })`Medium`,
+  High: msg({ context: "reasoning effort level" })`High`,
+  "Extra High": msg({ context: "reasoning effort level" })`Extra High`,
+  Max: msg({ context: "reasoning effort level" })`Max`,
+  Ultra: msg({ context: "reasoning effort level" })`Ultra`,
+  Default: msg({ context: "model option choice" })`Default`,
+  Standard: msg({ context: "model option choice" })`Standard`,
+  Auto: msg({ context: "model option choice" })`Auto`,
+  Adaptive: msg({ context: "reasoning effort level" })`Adaptive`,
+  Fast: msg({ context: "response speed" })`Fast`,
+  Ultrafast: msg({ context: "response speed" })`Ultrafast`,
+  Unknown: msg({ context: "model option choice" })`Unknown`,
+};
+
+const CHOICE_DESCRIPTIONS_BY_TEXT: Readonly<Record<string, string | Msg>> = {
+  "2x speed, increased usage": msg("2x speed, increased usage"),
+  "Even faster, more expensive": msg("Even faster, more expensive"),
+  "xhigh effort plus multi-agent workflow orchestration": msg(
+    "xhigh effort plus multi-agent workflow orchestration",
+  ),
+};
+
+export function localizeProviderOptionLabel(
+  descriptor: Pick<ProviderOptionDescriptor, "id" | "label">,
+  resolve: M = mFallback,
+): string {
+  const translated = DESCRIPTOR_LABELS_BY_LABEL[descriptor.label];
+  return translated !== undefined ? resolve(translated) : descriptor.label;
+}
+
+export function localizeProviderOptionChoiceLabel(
+  descriptor: Pick<ProviderOptionDescriptor, "id">,
+  choice: Pick<ProviderOptionChoice, "id" | "label">,
+  resolve: M = mFallback,
+): string {
+  const scoped = CHOICE_LABELS_BY_DESCRIPTOR_AND_LABEL[descriptor.id]?.[choice.label];
+  if (scoped !== undefined) return resolve(scoped);
+  const common = COMMON_CHOICE_LABELS_BY_LABEL[choice.label];
+  return common !== undefined ? resolve(common) : choice.label;
+}
+
+export function localizeProviderOptionChoiceDescription(
+  choice: Pick<ProviderOptionChoice, "description">,
+  resolve: M = mFallback,
+): string | undefined {
+  if (!choice.description) return choice.description;
+  const translated = CHOICE_DESCRIPTIONS_BY_TEXT[choice.description];
+  return translated !== undefined ? resolve(translated) : choice.description;
+}
+
+export function localizeProviderOptionCurrentLabel(
+  descriptor: ProviderOptionDescriptor | null | undefined,
+  selection?: ModelSelection | null,
+  reportedSelection?: ModelSelection | null,
+  resolve: M = mFallback,
+): string | undefined {
+  if (!descriptor) return undefined;
+  if (descriptor.type === "boolean") {
+    return typeof descriptor.currentValue === "boolean"
+      ? descriptor.currentValue
+        ? resolve(msg({ context: "option state" })`On`)
+        : resolve(msg({ context: "option state" })`Off`)
+      : undefined;
+  }
+  const raw = getProviderOptionCurrentLabel(descriptor, selection, reportedSelection);
+  if (raw === undefined) return undefined;
+  return localizeProviderOptionChoiceLabel(descriptor, { id: raw, label: raw }, resolve);
+}
 
 const REASONING_DESCRIPTOR_IDS: ReadonlySet<string> = new Set([
   ...REASONING_EFFORT_OPTION_IDS,
@@ -155,9 +270,10 @@ export function buildTraitsTriggerDisplay(
             : fastTier && currentValue === fastTier.id
               ? "Fast"
               : null;
-        fastModeFallbackLabel =
-          descriptor.options.find(({ id }) => id === currentValue)?.label ??
-          resolve(msg({ context: "model speed tier" })`Normal`);
+        const selectedTier = descriptor.options.find(({ id }) => id === currentValue);
+        fastModeFallbackLabel = selectedTier
+          ? localizeProviderOptionChoiceLabel(descriptor, selectedTier, resolve)
+          : resolve(msg({ context: "model speed tier" })`Normal`);
         continue;
       }
     }
@@ -166,13 +282,17 @@ export function buildTraitsTriggerDisplay(
         ? "Ultrathink"
         : descriptor.type === "boolean"
           ? descriptor.currentValue === true
-            ? resolve(msg`${{ label: descriptor.label }} On`)
-            : resolve(msg`${{ label: descriptor.label }} Off`)
-          : (getProviderOptionCurrentLabel(
+            ? resolve(msg`${{ label: localizeProviderOptionLabel(descriptor, resolve) }} On`)
+            : resolve(msg`${{ label: localizeProviderOptionLabel(descriptor, resolve) }} Off`)
+          : (localizeProviderOptionCurrentLabel(
               descriptor,
               input.modelSelection,
               input.reportedModelSelection,
-            ) ?? (descriptor.id === "thinking" ? descriptor.label : null));
+              resolve,
+            ) ??
+            (descriptor.id === "thinking"
+              ? localizeProviderOptionLabel(descriptor, resolve)
+              : null));
     if (typeof label === "string" && label.length > 0) {
       if (reasoningLabelIndex === -1 && isReasoningSelect(descriptor)) {
         reasoningLabelIndex = labels.length;
@@ -186,10 +306,14 @@ export function buildTraitsTriggerDisplay(
     return { label: fastModeFallbackLabel, speedLabel, ultracode };
   }
   if (speedLabel) {
+    const localizedSpeedLabel =
+      speedLabel === "Ultrafast"
+        ? resolve(msg({ context: "response speed" })`Ultrafast`)
+        : resolve(msg({ context: "response speed" })`Fast`);
     if (reasoningLabelIndex >= 0) {
-      labels[reasoningLabelIndex] = `${labels[reasoningLabelIndex]} ${speedLabel}`;
+      labels[reasoningLabelIndex] = `${labels[reasoningLabelIndex]} ${localizedSpeedLabel}`;
     } else {
-      labels.push(speedLabel);
+      labels.push(localizedSpeedLabel);
     }
   }
   return { label: labels.join(" · "), speedLabel, ultracode };

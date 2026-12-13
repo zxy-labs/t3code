@@ -468,6 +468,7 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerProps {
+  codexWelcome?: boolean;
   teams?: AgentTeamsController | null;
   onOpenTeams?: () => void;
   composerDraftTarget: ScopedThreadRef | DraftId;
@@ -2421,6 +2422,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     </div>
   ) : null;
   const speechDownload = speechInput.state.phase === "idle" ? (speechInput.download ?? null) : null;
+  const voiceInputPrimary =
+    props.codexWelcome === true &&
+    speechInput.available &&
+    speechInput.state.phase === "idle" &&
+    !speechDownload &&
+    !speechInput.busyElsewhere &&
+    !dictationDisabled &&
+    !hasMessageToSend &&
+    !isSendBusy &&
+    !composerSendHeld &&
+    !showResumeAction &&
+    !pendingPrimaryAction &&
+    !isEditingQueuedMessage &&
+    !isPreparingWorktree &&
+    !primaryActionSendDisabledReason &&
+    !canInterrupt;
   const speechControls =
     // Another draft's recording dims this mic in place, so the footer keeps its width.
     speechInput.available || speechDownload || speechInput.busyElsewhere ? (
@@ -2435,6 +2452,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           onSkipPostProcessing={() => speechInput.skipPostProcessing()}
         />
         <ComposerSpeechControls
+          primary={voiceInputPrimary}
           floatingStatus
           download={speechDownload}
           state={speechInput.state}
@@ -3296,12 +3314,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     replaceDraft: (expected, replacement) =>
       promptRef.current === expected && applyPromptReplacement(0, expected.length, replacement),
   });
+  const teamsInAttachMenu =
+    props.codexWelcome && props.teams && showComposerAttachAction ? props.onOpenTeams : undefined;
+  const showPromptOptimizer =
+    assistAvailable &&
+    (!props.codexWelcome || prompt.trim() !== "" || assist.optimization !== null);
   const composerControls = (
     <RuntimeModeLimitsTargetContext value={runtimeModeLimitsFor}>
-      {assistAvailable && !composerControlsCollapsed && (
+      {showPromptOptimizer && !composerControlsCollapsed && (
         <PromptOptimizePopover assist={assist} draft={prompt} />
       )}
-      {props.teams && !composerControlsCollapsed && (
+      {props.teams && !teamsInAttachMenu && !composerControlsCollapsed && (
         <Button
           type="button"
           size="icon-xs"
@@ -3314,6 +3337,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         </Button>
       )}
       <ComposerControlsBar
+        codexWelcome={props.codexWelcome === true}
         environmentId={environmentId}
         workspaceCwd={gitCwd}
         routeKind={typeof composerDraftTarget === "string" ? "draft" : routeKind}
@@ -4574,6 +4598,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     <ComposerAttachButton
       onOpenPicker={() => composerAttachInputRef.current?.click()}
       onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
+      onOpenTeams={teamsInAttachMenu}
     />
   ) : null;
   // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
@@ -4816,6 +4841,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     <span dir="auto" className="block truncate text-start">
                       {offeredPromptSuggestion}
                     </span>
+                  ) : props.codexWelcome ? (
+                    gt`Ask anything`
                   ) : (
                     gt`Ask anything...`
                   )}
@@ -4884,8 +4911,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               }}
               data-chat-composer-body="true"
               className={cn(
-                "relative px-4 pb-2",
-                "pt-3.5 sm:pt-4",
+                "relative",
+                props.codexWelcome
+                  ? "px-3 pt-3 pb-0.5"
+                  : "px-4 pt-3.5 pb-2 sm:pt-4 codex:sm:px-5 codex:sm:pt-4.5",
                 isComposerCollapsedMobile && "hidden",
               )}
             >
@@ -5045,7 +5074,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                               ? gt`Choose a project above to start a thread`
                               : showProviderUnavailable
                                 ? gt`Enable a provider in Settings to send a message`
-                                : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                                : (offeredPromptSuggestion ??
+                                  (props.codexWelcome
+                                    ? gt`Ask anything`
+                                    : m(DEFAULT_COMPOSER_PLACEHOLDER)))
                       }
                       placeholderSuffix={
                         offeredPromptSuggestion !== null ? (
@@ -5124,15 +5156,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             !speechInput.setup.open ? null : (
               <div
                 data-chat-composer-footer="true"
+                data-welcome-footer={props.codexWelcome || undefined}
                 className={cn(
                   "flex min-w-0 flex-nowrap items-center overflow-visible px-2 pb-2",
+                  !props.codexWelcome && "codex:sm:px-2.5 codex:sm:pb-2.5",
                   pendingUserInputs.length > 0 && "pt-2",
                   showMobilePendingAnswerActions &&
                     speechInput.state.phase === "idle" &&
                     "hidden sm:flex",
                 )}
               >
-                {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {composerAttachButton ? (
+                  <div className={props.codexWelcome ? undefined : "me-2"}>
+                    {composerAttachButton}
+                  </div>
+                ) : null}
                 <div
                   data-chat-composer-actions="right"
                   data-chat-composer-transition-actions="true"
@@ -5163,6 +5201,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     alternateShortcutLabel={alternateSendShortcutLabel}
                     stopShortcutLabel={stopShortcutLabel}
                     voiceInputActive={voiceInputActive}
+                    voiceInputPrimary={voiceInputPrimary}
                     isSendBusy={isSendBusy}
                     isSendHeld={composerSendHeld}
                     sendDisabledReason={primaryActionSendDisabledReason}

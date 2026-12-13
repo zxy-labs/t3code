@@ -1,0 +1,344 @@
+.codex-ultra-card[data-slider-theme="claude"] {
+  --effort-glow: rgb(160 150 235 / 50%);
+  --effort-accent: #6f5fd0;
+  --claude-label: #5745ad;
+
+  @variant dark {
+    --claude-label: #b9aeff;
+  }
+}
+
+.codex-ultra-card[data-slider-theme="claude"] .codex-ultra-output-label,
+.codex-ultra-card[data-slider-theme="claude"] .codex-ultra-speed-tag {
+  color: var(--claude-label);
+  background: none;
+  animation: none;
+}
+
+/* Hover replaces the label, so keep the one-shot animation on its stable parent. */
+.codex-ultra-card[data-slider-theme="claude"] .codex-ultra-output {
+  color: var(--claude-label);
+
+  @variant light {
+    --claude-label-peak: #6b4bd5;
+  }
+
+  &[data-maximum="true"] .codex-ultra-output-label {
+    color: inherit;
+  }
+
+  &[data-maximum="false"] {
+    --claude-label-halo: none;
+  }
+}
+
+.codex-ultra-card[data-slider-theme="claude"] .codex-ultra-tick:hover {
+  box-shadow: 0 0 0 3px var(--effort-glow);
+}
+
+.claude-effort-motion {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  /* Both tracks inset their stops by 10px. Keep the pixels independent of thumb travel. */
+  width: calc(10px + (100% - 20px) * var(--energy));
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 26%),
+    rgb(160 150 235 / 20%) 55%,
+    rgb(160 150 235 / 32%)
+  );
+}
+
+.claude-effort-field {
+  --wave-fade: linear-gradient(90deg, transparent, black 45%);
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: plus-lighter;
+  opacity: calc(0.46 + 0.44 * var(--energy));
+  mask-image: var(--wave-fade);
+}
+
+.claude-effort-cells {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(90deg, #9e80eb00, #7c60c244 36%, #594099d9);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='.5' y='.5' width='3' height='3' rx='.8'/%3E%3C/svg%3E")
+    right top repeat;
+}
+
+.claude-effort-frames {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: none;
+  width: calc(var(--columns) * 4px);
+  height: calc(var(--frames) * 100%);
+  image-rendering: pixelated;
+}
+
+/* The first stop sits under the thumb, so let a few pixels escape on its right. */
+.claude-effort-motion[data-minimum="true"] {
+  width: min(100%, 46px);
+  background: none;
+}
+
+.claude-effort-motion[data-minimum="true"] .claude-effort-field {
+  transform: scaleX(-1);
+  mask-image: linear-gradient(90deg, transparent, black 48%);
+}
+
+.claude-effort-motion[data-maximum="true"] {
+  background: linear-gradient(90deg, #ffffff40, #806ce449 48%, #8956f588 84%, #bf8aff85);
+
+  .claude-effort-cells {
+    background: linear-gradient(90deg, #9e80eb00, #7662e644 32%, #653de396 72%, #b17bfbc9);
+  }
+}
+
+@variant light {
+  .codex-ultra-track .claude-effort-motion[data-minimum="false"] {
+    background: linear-gradient(90deg, #b8b5c2, #9b93c9 55%, #7161b9);
+  }
+
+  .codex-ultra-track .claude-effort-motion[data-maximum="true"] {
+    background: linear-gradient(90deg, #c4c0cc, #9584da 47%, #6743cf 80%, #9555e4);
+  }
+
+  .codex-ultra-track .claude-effort-field {
+    mix-blend-mode: normal;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .claude-effort-motion[data-entered="true"] {
+    animation: claude-effort-appear 260ms 40ms ease-out backwards;
+  }
+
+  .claude-effort-motion[data-maximum="true"] .claude-effort-field {
+    mask-image: var(--wave-fade), linear-gradient(90deg, #0002 40%, black 50%);
+    mask-size:
+      100% 100%,
+      200% 100%;
+    mask-position: left, right;
+    mask-composite: intersect;
+    animation: claude-effort-reveal calc(var(--period) / 2.8) steps(48) both;
+  }
+
+  .claude-effort-motion[data-entered="true"][data-maximum="true"] {
+    animation: claude-effort-appear 200ms 90ms ease-out backwards;
+
+    .cpo-rail[data-maximum] & ~ .ccs-thumb,
+    .codex-ultra-control[data-maximum="true"][data-disabled="false"]:has(&) .codex-ultra-knob {
+      animation: claude-effort-rebound 300ms 55ms ease-in-out;
+
+      &::before,
+      &::after,
+      .claude-effort-sparks::before,
+      .claude-effort-sparks::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 2px;
+        height: 2px;
+        border-radius: 1px;
+        translate: -50% -50%;
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      &::before {
+        width: 36px;
+        height: 36px;
+        border: 1px solid #eee4ff;
+        border-radius: 50%;
+        box-shadow:
+          0 0 8px #a280ff,
+          inset 0 0 8px #c1aaff;
+        animation: claude-effort-impact 420ms 140ms ease-out;
+      }
+
+      .claude-effort-sparks::before {
+        --spark-reach: 1.22;
+        box-shadow:
+          -31px -11px #c2acff,
+          -8px -17px #b394ff,
+          14px -9px #af9aff,
+          11px 14px #ae86ff,
+          -12px 16px #cfadff;
+        animation: claude-effort-impact 310ms 205ms ease-out;
+      }
+
+      .claude-effort-sparks::after {
+        box-shadow:
+          7px -16px #e3d4ff,
+          16px 4px #d5bcff,
+          -25px 13px #a78aff;
+        animation: claude-effort-impact 430ms 220ms ease-out;
+      }
+
+      &::after {
+        --spark-reach: 1.7 1.5;
+        width: 2.5px;
+        height: 2.5px;
+        box-shadow:
+          -21px -16px #f3ecff,
+          1px 17px #f3edff,
+          -36px 6px white;
+        animation:
+          claude-effort-impact 610ms 235ms ease-out,
+          claude-effort-drift 520ms 325ms ease-in-out;
+      }
+    }
+
+    .cpo-popover.is-ultra:has(&) .ccs-level,
+    .codex-ultra-card:has(.codex-ultra-control[data-maximum="true"][data-disabled="false"] &)
+      .codex-ultra-output {
+      animation: claude-effort-highlight 375ms 55ms ease-in-out;
+    }
+
+    .claude-effort-field {
+      animation: claude-effort-reveal 520ms 235ms cubic-bezier(0.19, 0.76, 0.24, 1) both;
+    }
+
+    &::before,
+    .claude-effort-cells::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform-origin: right center;
+    }
+
+    &::before {
+      background: radial-gradient(
+        100px 28px at right center,
+        #f6edffcf,
+        #bb91ff70 56%,
+        transparent
+      );
+      animation: claude-effort-burst 390ms 115ms ease-out;
+    }
+
+    .claude-effort-cells::after {
+      background: radial-gradient(
+        ellipse 100% 125% at right center,
+        #ded0ff18,
+        #eddcff70 34%,
+        #caaaff24 48%,
+        #fff 65%,
+        #bf9bff8c 75%,
+        transparent 92%
+      );
+      animation: claude-effort-burst 590ms 255ms ease-out;
+    }
+  }
+
+  .claude-effort-frames {
+    animation: claude-effort-diffuse calc(var(--period) * var(--rhythms)) steps(var(--frames))
+      infinite;
+    animation-play-state: var(--visible-animation-state, paused);
+  }
+}
+
+.codex-ultra-control[data-disabled="true"] .claude-effort-motion,
+.codex-ultra-control[data-disabled="true"] .claude-effort-motion::before,
+.codex-ultra-control[data-disabled="true"] .claude-effort-motion .claude-effort-field,
+.codex-ultra-control[data-disabled="true"] .claude-effort-motion .claude-effort-cells::after {
+  animation: none;
+}
+
+.codex-ultra-control[data-disabled="true"] .claude-effort-frames {
+  animation-play-state: paused;
+}
+
+@keyframes claude-effort-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes claude-effort-rebound {
+  0%,
+  100% {
+    scale: 1;
+  }
+  25% {
+    scale: 1.075;
+    filter: brightness(1.12) drop-shadow(0 0 5px #e4d5ff);
+  }
+  50% {
+    filter: none;
+  }
+  65% {
+    scale: 0.99;
+  }
+}
+
+@keyframes claude-effort-highlight {
+  20% {
+    color: var(--claude-label-peak, #f7f4ff);
+    filter: var(--claude-label-halo, drop-shadow(0 0 4px rgb(185 167 255 / 72%)));
+  }
+}
+
+@keyframes claude-effort-impact {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  15% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: var(--spark-reach, 1.4);
+  }
+}
+
+@keyframes claude-effort-drift {
+  to {
+    rotate: 7deg;
+  }
+}
+
+@keyframes claude-effort-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.06, 0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(0.45, 1);
+  }
+  38% {
+    opacity: 0.8;
+    transform: scale(0.98, 1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4, 1);
+  }
+}
+
+@keyframes claude-effort-reveal {
+  from {
+    mask-position: left, left;
+  }
+  to {
+    mask-position: left, right;
+  }
+}
+
+@keyframes claude-effort-diffuse {
+  to {
+    transform: translateY(-100%);
+  }
+}

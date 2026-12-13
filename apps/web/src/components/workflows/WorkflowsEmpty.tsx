@@ -11,12 +11,12 @@ export function WorkflowsEmpty({
   readonly description: ReactNode;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center p-6">
-      <Empty>
+    <div className="scrollbar-gutter-both flex min-h-0 flex-1 items-center-safe justify-center overflow-auto px-5 pb-12">
+      <Empty size="compact">
+        <EmptyMedia variant="icon">
+          <WorkflowIcon />
+        </EmptyMedia>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <WorkflowIcon />
-          </EmptyMedia>
           <EmptyTitle>{title}</EmptyTitle>
           <EmptyDescription>{description}</EmptyDescription>
         </EmptyHeader>
