@@ -7,6 +7,8 @@ import { Button } from "../components/ui/button";
 import { useSettingsRestore } from "../components/settings/SettingsPanels";
 
 import { AppRouteModal, AppRouteModalClose } from "../components/AppRouteModal";
+import { useIsCodexTheme } from "../hooks/useTheme";
+import { cn } from "../lib/utils";
 import { SettingsBreadcrumb } from "../components/settings/SettingsBreadcrumb";
 import { SettingsSidebarNav } from "../components/settings/SettingsSidebarNav";
 import {
@@ -143,6 +145,7 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
 
 function SettingsContentLayout() {
   const gt = useGT();
+  const isCodexTheme = useIsCodexTheme();
   const contentArea = workspaceAreaProps("settings", 1, gt`Settings content`);
   const navPathname = useLocation({ select: (location) => location.pathname });
   const pathname = useRenderedSettingsPathname();
@@ -157,18 +160,40 @@ function SettingsContentLayout() {
 
   return (
     <AppRouteModal label={gt`Settings`}>
-      <div className="relative flex min-h-0 flex-1">
-        <SettingsSidebarNav pathname={navPathname} />
-        <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="flex h-12 shrink-0 items-center gap-3 border-b ps-5 pe-2">
-            <SettingsBreadcrumb pathname={pathname} />
+      <div className="relative flex min-h-0 flex-1 codex:bg-sidebar">
+        <SettingsSidebarNav
+          pathname={navPathname}
+          backButton={isCodexTheme ? <AppRouteModalClose back /> : null}
+        />
+        <div
+          {...contentArea}
+          className={cn(
+            "flex min-h-0 min-w-0 flex-1 flex-col bg-background",
+            pathname === "/settings/diagnostics"
+              ? "[--settings-content-width:72rem]"
+              : pathname === "/settings/providers"
+                ? "[--settings-content-width:64rem]"
+                : "[--settings-content-width:54rem]",
+          )}
+        >
+          <header
+            className={cn(
+              "flex shrink-0 items-center gap-3",
+              isCodexTheme
+                ? "mx-auto w-full max-w-(--settings-content-width) px-5 pt-5 pb-2 sm:px-8 md:pt-10"
+                : "h-12 border-b ps-5 pe-2",
+            )}
+          >
+            <SettingsBreadcrumb pathname={pathname} asHeading={isCodexTheme} />
             <div className="ms-auto flex shrink-0 items-center gap-1">
               {pathname === "/settings/general" ? (
                 <RestoreDeviceDefaultsButton
                   onRestored={() => setRestoreSignal((value) => value + 1)}
                 />
               ) : null}
-              <AppRouteModalClose />
+              <div className="codex:md:hidden">
+                <AppRouteModalClose />
+              </div>
             </div>
           </header>
           <div key={`${contentScopeKey}:${restoreSignal}`} className="min-h-0 flex flex-1 flex-col">

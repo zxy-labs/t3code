@@ -53,6 +53,7 @@ interface ComposerPrimaryActionsProps {
   alternateShortcutLabel?: string | null;
   /** Dictation is running; Send finishes it and submits once the transcript lands. */
   voiceInputActive?: boolean;
+  voiceInputPrimary?: boolean;
   isSendBusy: boolean;
   /** A send is armed and waiting for its attachments to finish preparing or uploading. */
   isSendHeld?: boolean;
@@ -245,6 +246,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   canSteer = true,
   alternateShortcutLabel = null,
   voiceInputActive = false,
+  voiceInputPrimary = false,
   isSendBusy,
   isSendHeld = false,
   sendDisabledReason,
@@ -385,6 +387,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     );
   }
 
+  if (voiceInputPrimary) return <>{children}</>;
+
   const showResume = canResume && !hasSendableContent && !isEditingQueuedMessage;
 
   const compactTokens =
@@ -439,9 +443,10 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       type={showResume ? "button" : "submit"}
       className={cn(
         "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
+        "in-data-welcome-footer:sm:size-7",
         stageBackdropVariant
           ? "bg-transparent text-white enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
-          : "bg-message-action text-message-action-foreground enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",
+          : "bg-message-action text-message-action-foreground enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground codex:disabled:bg-message-action/80 codex:disabled:text-message-action-foreground codex:disabled:opacity-80",
       )}
       {...pointerFocusProps}
       onClick={(event) => {

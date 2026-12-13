@@ -54,6 +54,7 @@ import type { TimelineRow } from "../chat/timelineRowContext";
 import { GuestHtmlRender } from "./GuestHtmlRender";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
 import {
   applyGuestStreamEvent,
   formatGuestExpiry,
@@ -375,10 +376,9 @@ function GuestSession({ shareId }: { readonly shareId: string }) {
 
 function Notice({ title, detail }: { readonly title: string; readonly detail?: string }) {
   return (
-    <div className="m-auto flex max-w-sm flex-col gap-1 p-6 text-center">
-      <p className="text-sm font-medium">{title}</p>
-      {detail ? <p className="text-xs text-muted-foreground">{detail}</p> : null}
-    </div>
+    <StandalonePage>
+      <StandalonePageHeader title={title} description={detail} />
+    </StandalonePage>
   );
 }
 
@@ -404,33 +404,35 @@ function NameForm({
     else setError(failure);
   };
   return (
-    <form className="m-auto flex w-full max-w-xs flex-col gap-3 p-6" onSubmit={submit}>
-      <h1 className="text-base font-medium">
-        <T>Join a shared thread</T>
-      </h1>
-      <label className="flex flex-col gap-1.5 text-sm" htmlFor="guest-name">
-        {gt`Your name`}
-        <Input
-          id="guest-name"
-          autoFocus
-          autoComplete="name"
-          maxLength={GUEST_NAME_MAX_LENGTH}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </label>
-      {error !== null ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-      <Button type="submit" disabled={submitting || name.trim() === ""}>
-        <T context="verb, join a shared thread">Join</T>
-      </Button>
-      <p className="text-xs text-muted-foreground">
-        <T>The owner sees your name and approves each message before the agent gets it.</T>
-      </p>
-    </form>
+    <StandalonePage>
+      <StandalonePageHeader
+        title={<T>Join a shared thread</T>}
+        description={
+          <T>The owner sees your name and approves each message before the agent gets it.</T>
+        }
+      />
+      <form className="mt-6 flex flex-col gap-5" onSubmit={submit}>
+        <label className="flex flex-col gap-1.5 text-sm" htmlFor="guest-name">
+          {gt`Your name`}
+          <Input
+            id="guest-name"
+            autoFocus
+            autoComplete="name"
+            maxLength={GUEST_NAME_MAX_LENGTH}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        {error !== null ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" disabled={submitting || name.trim() === ""}>
+          <T context="verb, join a shared thread">Join</T>
+        </Button>
+      </form>
+    </StandalonePage>
   );
 }
 
@@ -461,7 +463,7 @@ function GuestThread({
   );
   return (
     <>
-      <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2.5">
+      <header className="flex min-h-12 shrink-0 items-center gap-3 border-b border-border/60 px-4 py-2 sm:px-6">
         <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h1>
         <ExpiryLabel expiresAt={expiresAt} />
       </header>
@@ -685,7 +687,7 @@ function GuestComposer({
   };
   return (
     <form
-      className="flex flex-col gap-2 rounded-3xl border border-border bg-card px-4 pt-3 pb-2.5 shadow-composer dark:shadow-composer-dark"
+      className="flex flex-col gap-3 rounded-(--composer-radius) border border-border bg-card px-4 pt-4 pb-3 shadow-composer focus-within:border-foreground/25 dark:shadow-composer-dark"
       onSubmit={(event) => {
         event.preventDefault();
         void send();
@@ -746,7 +748,7 @@ function GuestComposer({
         }}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
-        className="max-h-60 min-h-12 w-full resize-none bg-transparent text-sm outline-none field-sizing-content placeholder:text-placeholder"
+        className="max-h-60 min-h-12 w-full resize-none bg-transparent text-base leading-6 sm:text-sm outline-none field-sizing-content placeholder:text-placeholder"
       />
       <div className="flex items-center gap-3">
         <input

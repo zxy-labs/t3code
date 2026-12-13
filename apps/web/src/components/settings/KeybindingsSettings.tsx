@@ -50,6 +50,7 @@ import { cn } from "../../lib/utils";
 import { serverEnvironment } from "../../state/server";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useClientSettings } from "../../hooks/useSettings";
+import { useIsCodexTheme } from "../../hooks/useTheme";
 import { Badge } from "../ui/badge";
 import { Skeleton } from "../ui/skeleton";
 import { Button } from "../ui/button";
@@ -1518,6 +1519,7 @@ function useKeybindingCatalog() {
 export function KeybindingsSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
+  const isCodexTheme = useIsCodexTheme();
   const m = useMessages();
   const { environment: primaryEnvironment, connectedEnvironments } = useSettingsScope();
   const canOpenKeybindingsFile = useEnvironmentScope(
@@ -1696,10 +1698,13 @@ export function KeybindingsSettingsPanel() {
   };
 
   return (
-    <SettingsPageContainer>
+    <SettingsPageContainer
+      scopeAction={isCodexTheme && !isElectron ? <BrowserKeybindingNotice /> : null}
+    >
       <SettingsSection
         {...searchableSetting("keybindings")}
-        headerAction={!isElectron ? <BrowserKeybindingNotice /> : null}
+        hideTitle={isCodexTheme}
+        headerAction={!isCodexTheme && !isElectron ? <BrowserKeybindingNotice /> : null}
       >
         <div className="flex flex-wrap items-center gap-2 px-3 py-3 sm:px-4">
           <KeybindingsSearchInput query={query} onChange={setQuery} inputRef={searchInputRef} />

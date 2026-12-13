@@ -64,7 +64,7 @@ export function PullRequestListGhost({ rows = 7, caption }: { rows?: number; cap
         {Array.from({ length: rows }, (_, index) => (
           <div
             key={index}
-            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-3 py-2.5"
+            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-3"
           >
             <GhostBar className="size-4 rounded-full" />
             <div className="min-w-0 space-y-1.5">
@@ -239,7 +239,9 @@ export function PullRequestDetailGhost({
               title={
                 <PullRequestDetailTitleRow>
                   {seed ? (
-                    <h1 className="truncate text-base font-semibold leading-snug">{seed.title}</h1>
+                    <h1 className="truncate text-lg leading-snug font-semibold tracking-tight">
+                      {seed.title}
+                    </h1>
                   ) : (
                     <GhostBar className="h-5 w-4/5 max-w-md" />
                   )}

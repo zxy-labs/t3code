@@ -113,8 +113,8 @@ function PullRequestRowImpl({
       data-pull-request-stats-key={statsKey}
       data-pull-request-key={statsKey}
       className={cn(
-        "flex items-center rounded-md [content-visibility:auto] [contain-intrinsic-block-size:56.5px]",
-        selected ? "bg-accent" : "hover:bg-accent/60",
+        "flex items-center rounded-lg [content-visibility:auto] [contain-intrinsic-block-size:60.5px]",
+        selected ? "bg-accent" : "hover:bg-muted/60",
       )}
     >
       <button

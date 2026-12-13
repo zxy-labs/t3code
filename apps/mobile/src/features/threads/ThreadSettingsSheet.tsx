@@ -1,6 +1,10 @@
 import {
   getPromptControlledTraits,
   getTraitSelectChange,
+  localizeProviderOptionChoiceDescription,
+  localizeProviderOptionChoiceLabel,
+  localizeProviderOptionCurrentLabel,
+  localizeProviderOptionLabel,
 } from "@t3tools/client-runtime/model-traits";
 import { T, useGT, useLocale, useMessages, plural, part } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
@@ -26,10 +30,7 @@ import type {
 import type { LegendListRenderItemProps } from "@legendapp/list/react-native";
 import { RegistryContext, useAtomMount, useAtomValue } from "@effect/atom-react";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
-import {
-  getProviderOptionCurrentLabel,
-  getProviderOptionCurrentValue,
-} from "@t3tools/shared/model";
+import { getProviderOptionCurrentValue } from "@t3tools/shared/model";
 import {
   useNavigation,
   useRoute,
@@ -1104,15 +1105,16 @@ function ThreadSettingsOptionsItem(props: {
                 layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}
               >
                 <DisclosureRow
-                  label={descriptor.label}
+                  label={localizeProviderOptionLabel(descriptor, m)}
                   value={
                     session.promptTraits.ultrathinkPromptControlled &&
                     descriptor.id === session.promptTraits.primarySelectDescriptor?.id
                       ? "Ultrathink"
-                      : getProviderOptionCurrentLabel(
+                      : localizeProviderOptionCurrentLabel(
                           descriptor,
                           session.displayedModelSelection,
                           session.reportedModelSelection,
+                          m,
                         )
                   }
                   onPress={() => props.onOpenSubmenu({ kind: "descriptor", id: descriptor.id })}
@@ -1128,7 +1130,7 @@ function ThreadSettingsOptionsItem(props: {
               layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}
             >
               <SwitchRow
-                label={descriptor.label}
+                label={localizeProviderOptionLabel(descriptor, m)}
                 value={descriptor.currentValue ?? false}
                 onValueChange={(value) => session.applyOptionChange(descriptor.id, value)}
               />
@@ -1348,8 +1350,8 @@ function ThreadSettingsChoiceContent(props: {
         ? {
             rows: selectableChoices(activeDescriptor).map((choice) => ({
               id: choice.id,
-              label: choice.label,
-              description: choice.description,
+              label: localizeProviderOptionChoiceLabel(activeDescriptor, choice, m),
+              description: localizeProviderOptionChoiceDescription(choice, m),
               disabled: false,
               selected:
                 choice.id ===
@@ -1438,6 +1440,7 @@ function useThreadSettingsPickerPresentation() {
 
 function ThreadSettingsModelsScreen() {
   const gt = useGT();
+  const m = useMessages();
   const session = useThreadSettingsSession();
   const presentation = useThreadSettingsPickerPresentation();
   const navigation = useNavigation<NativeStackNavigationProp<ThreadSettingsPickerStackParams>>();
@@ -1527,12 +1530,18 @@ function ThreadSettingsModelsScreen() {
         <ThreadSettingsMainContent
           bottomInset={searchToolbarInset}
           onOpenSubmenu={(submenu) => {
+            const selectedDescriptor =
+              submenu.kind === "descriptor"
+                ? session.displayedDescriptors.find(
+                    (descriptor) => descriptor.type === "select" && descriptor.id === submenu.id,
+                  )
+                : undefined;
             const title =
               submenu.kind === "runtime"
                 ? gt({ context: "agent permission mode setting" })`Runtime`
-                : (session.displayedDescriptors.find(
-                    (descriptor) => descriptor.type === "select" && descriptor.id === submenu.id,
-                  )?.label ?? gt`Option`);
+                : selectedDescriptor
+                  ? localizeProviderOptionLabel(selectedDescriptor, m)
+                  : gt`Option`;
             navigation.navigate("ThreadSettingsChoice", { ...submenu, title });
           }}
         />

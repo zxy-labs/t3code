@@ -1117,10 +1117,10 @@ export function WorkflowInbox({
           aria-label={allRuns ? gt`Workflow runs` : gt`Questions waiting on you`}
           // An attribute, not a class: focus returns to the list once it is no longer hidden.
           hidden={listHidden}
-          className="flex min-h-0 w-full flex-col border-r md:w-[42%] md:max-w-[620px] md:min-w-[340px]"
+          className="@container/inbox flex min-h-0 w-full flex-col border-border/60 md:w-[42%] md:max-w-[620px] md:min-w-[340px] md:border-r md:bg-muted/15"
         >
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b px-2 py-1.5">
-            <div className="relative min-w-36 flex-1">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 px-3 py-3">
+            <div className="relative min-w-36 flex-1 basis-full @lg/inbox:basis-0">
               <Input
                 ref={filterInput}
                 size="sm"
@@ -1234,7 +1234,7 @@ export function WorkflowInbox({
           {snapshot === undefined ? (
             <div role="status" aria-label={gt`Loading workflow runs`} className="flex-1 py-1">
               {SKELETON_ROWS.map((index) => (
-                <div key={index} className="flex h-8 items-center gap-2 px-3">
+                <div key={index} className="flex h-10 items-center gap-2 px-4">
                   <span className="size-3.5 rounded-full bg-muted" />
                   <span
                     className="h-2.5 rounded bg-muted"
@@ -1244,7 +1244,7 @@ export function WorkflowInbox({
               ))}
             </div>
           ) : queue.length === 0 ? (
-            <p className="flex-1 px-3 py-8 text-center text-xs text-muted-foreground">
+            <p className="flex-1 px-5 py-10 text-center text-sm text-muted-foreground">
               {allRuns
                 ? section?.neverRan
                   ? gt`Has not run yet.`
@@ -1295,7 +1295,7 @@ export function WorkflowInbox({
               />
             </div>
           )}
-          <footer className="flex shrink-0 items-center gap-3 border-t px-3 py-1.5 text-xs text-muted-foreground">
+          <footer className="flex shrink-0 items-center gap-3 border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground">
             <span className="min-w-0 flex-1 truncate tabular-nums">
               {allRuns
                 ? `${gt`${plural({ count: queue.length }, { one: part`${{ count: queue.length }} run`, other: part`${{ count: queue.length }} runs` })}`} · ${gt`${{ count: waiting }} waiting on you`}`
@@ -1459,8 +1459,8 @@ function InboxList({
         if (event.target !== event.currentTarget) return;
         event.currentTarget.closest<HTMLElement>("[role=listbox]")?.focus({ preventScroll: true });
       }}
-      // Measured, not fixed: the row is 2rem, which the interface font size setting scales.
-      estimatedItemSize={32}
+      // Measured, not fixed: the row is 2.5rem, which the interface font size setting scales.
+      estimatedItemSize={40}
       // Legend counts style padding (not class padding) in its size and row positions.
       style={{ paddingTop: 4, paddingBottom: 4 }}
       className="min-h-0 flex-1 overflow-x-hidden overscroll-y-contain"
@@ -1511,10 +1511,10 @@ function InboxRowItem({
       aria-setsize={count}
       data-inbox-row={row.key}
       className={cn(
-        "group flex h-8 cursor-pointer items-center gap-2 border-l-2 pr-3 pl-2.5 text-sm",
+        "group mx-2 flex h-10 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm",
         current
-          ? "border-l-primary bg-accent group-focus-visible/list:ring-1 group-focus-visible/list:ring-ring group-focus-visible/list:ring-inset"
-          : "border-l-transparent hover:bg-accent/50",
+          ? "bg-accent text-accent-foreground group-focus-visible/list:ring-1 group-focus-visible/list:ring-ring group-focus-visible/list:ring-inset"
+          : "hover:bg-accent/50",
         answered !== null && "text-muted-foreground",
       )}
       onClick={onPick}
@@ -1529,7 +1529,7 @@ function InboxRowItem({
       <span className={cn("min-w-0 flex-1 truncate", answered !== null && "line-through")}>
         {title}
       </span>
-      {node === null ? null : <WorkflowRunTrack node={node} className="hidden sm:flex" />}
+      {node === null ? null : <WorkflowRunTrack node={node} className="hidden @lg/inbox:flex" />}
       {answered !== null || pending !== null || asks || node === null ? (
         <>
           <span
@@ -1644,14 +1644,17 @@ function InboxPreview({
     <div className="flex min-h-0 flex-1 flex-col">
       {/* The run's own header stands in for this one while the run shows; kept mounted so the
           button that opened the run takes focus back when it closes. */}
-      <header hidden={runOpen} className="flex shrink-0 items-start gap-2 border-b px-4 py-2.5">
+      <header
+        hidden={runOpen}
+        className="flex shrink-0 items-start gap-3 border-b border-border/60 px-5 py-4"
+      >
         {narrow ? (
           <Button size="icon-sm" variant="ghost" aria-label={gt`Back to the list`} onClick={onBack}>
             <ArrowLeftIcon />
           </Button>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm leading-5 font-semibold break-words">
+          <h2 className="text-base leading-6 font-semibold tracking-tight break-words">
             {run?.title ?? view.title}
           </h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
@@ -1725,7 +1728,7 @@ function InboxPreview({
           focusRing={false}
           inert={viewer !== null || runDetail !== null}
         >
-          <div className="max-w-[72ch] px-4 py-3">
+          <div className="mx-auto max-w-[72ch] px-5 py-5">
             <h3 className="text-sm font-medium">{view.title}</h3>
             {view.body ? (
               <ChatMarkdown text={view.body} cwd={undefined} className="mt-1.5 text-sm" />
@@ -1736,7 +1739,7 @@ function InboxPreview({
         {runDetail}
         {viewer}
       </div>
-      <div className="shrink-0 border-t bg-card px-4 py-3">
+      <div className="shrink-0 border-t border-border/60 bg-muted/15 px-5 py-4">
         {closedElsewhere ? (
           <p className="text-sm text-muted-foreground">
             <T>
@@ -2106,8 +2109,8 @@ function QueueClear({
   const gt = useGT();
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-      <CheckIcon aria-hidden className="size-6 text-success" />
-      <p className="text-sm font-medium">
+      <CheckIcon aria-hidden className="mb-2 size-7 text-success" />
+      <p className="text-base font-semibold tracking-tight">
         {answered === 0 ? gt`Nothing here waits on you.` : gt`Queue clear.`}
       </p>
       <p className="text-xs text-muted-foreground">

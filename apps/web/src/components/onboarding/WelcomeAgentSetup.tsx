@@ -99,7 +99,7 @@ export function AgentRowLayout({
 }) {
   const name = agentName(provider);
   return (
-    <div className={cn("flex items-center gap-3", compact ? "min-h-9" : "min-h-10 py-1")}>
+    <div className={cn("flex items-center gap-3", compact ? "min-h-10" : "min-h-12 py-1.5")}>
       <RowIcon>
         <ProviderInstanceIcon
           driverKind={provider.driver}
@@ -719,7 +719,7 @@ function OpenAgentSetup({
           </Button>
         }
       />
-      <ol className="mb-3 ml-8 grid gap-3 pt-1">
+      <ol className="my-2 grid gap-4 rounded-xl bg-muted/40 p-4 sm:ms-8">
         {steps.map((step, index) => (
           <StepItem
             key={step.kind}
@@ -763,7 +763,7 @@ function StepItem({
 }) {
   return (
     <li
-      className={cn("flex gap-3 text-sm", status === "todo" && "opacity-45")}
+      className={cn("flex gap-3 text-sm", status === "todo" && "opacity-70")}
       aria-current={status === "current" ? "step" : undefined}
     >
       <span

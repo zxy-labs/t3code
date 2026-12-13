@@ -309,7 +309,7 @@ export function WelcomePage({
         {/* The desktop window only moves where CSS opts in, so keep a titlebar strip. */}
         {isElectron ? <WorkspacePageHeader electron /> : null}
         <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
-          <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 pt-12 pb-8 sm:pt-20">
+          <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-5 pt-10 pb-8 sm:px-8 sm:pt-16">
             <AgentsSection
               environmentId={environmentId}
               label={label}
@@ -341,11 +341,11 @@ export function WelcomePage({
               {projectsOpen ? (
                 <span />
               ) : (
-                <span className="text-sm text-muted-foreground/60">
+                <span className="text-sm text-muted-foreground">
                   {gt`Projects · after your first agent is ready`}
                 </span>
               )}
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {agentReady ? null : (
                   <InlineButton tone="muted" disabled={isImporting} onClick={start}>
                     <T>Start without an agent</T>
@@ -411,8 +411,11 @@ function WelcomeHeadline({
         ];
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-        {bright} <span className="text-muted-foreground">{muted}</span>
+      <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words text-foreground sm:text-3xl">
+        {bright}{" "}
+        <span className="mt-2 block text-sm leading-relaxed font-normal tracking-normal text-muted-foreground">
+          {muted}
+        </span>
       </h1>
       {action}
     </div>
@@ -423,7 +426,7 @@ function TelemetryNotice({ environmentId }: { readonly environmentId: Environmen
   const messages = useMessages();
   const telemetryOff = managedTelemetryOffMessage(useManagedPolicy(environmentId), messages);
   return (
-    <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
+    <p className="mt-auto pt-10 text-xs leading-relaxed text-muted-foreground">
       {telemetryOff === undefined ? (
         <T>
           T3 Code collects pseudonymous product usage data to improve the app. To opt out, see the{" "}
@@ -467,10 +470,8 @@ function WelcomeSection({
   readonly children: ReactNode;
 }) {
   return (
-    <section className="grid gap-x-10 border-b border-border/60 py-4 sm:grid-cols-[6rem_minmax(0,1fr)]">
-      <div className="flex items-center justify-between gap-2 sm:flex-col sm:items-start sm:justify-start">
-        <h2 className="text-sm leading-10 text-muted-foreground">{title}</h2>
-      </div>
+    <section className="grid gap-x-8 gap-y-2 border-b border-border/70 py-5 sm:grid-cols-[8rem_minmax(0,1fr)]">
+      <h2 className="text-base font-semibold tracking-tight sm:leading-10">{title}</h2>
       <div className="min-w-0">{children}</div>
     </section>
   );
@@ -760,7 +761,7 @@ function AgentsSection({
           ) : null
         }
       />
-      <div className="mt-10 border-t border-border/60">
+      <div className="mt-8 border-t border-border/70">
         <WelcomeSection title={gt`Agents`}>
           {firstClass.map((provider) => (
             <SetupAgentRow
@@ -1206,7 +1207,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
           </CollapsibleTrigger>
         </div>
         <CollapsiblePanel>
-          <div className="flex items-center gap-8 pt-2 pb-3 pl-8">
+          <div className="mt-2 flex flex-col items-center gap-6 rounded-xl bg-muted/40 p-4 sm:ms-8 sm:flex-row">
             <ol className="min-w-0 flex-1 space-y-5">
               <PhoneStep step={1}>
                 <p className="text-sm text-foreground">
@@ -1237,7 +1238,9 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
 function PhoneStep({ step, children }: { readonly step: number; readonly children: ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="w-3 shrink-0 text-sm text-muted-foreground tabular-nums">{step}</span>
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-medium text-background tabular-nums">
+        {step}
+      </span>
       <div className="flex min-w-0 flex-col items-start gap-2">{children}</div>
     </li>
   );

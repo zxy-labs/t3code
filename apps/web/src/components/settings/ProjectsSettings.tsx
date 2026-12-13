@@ -41,8 +41,9 @@ export function ProjectsSettings() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {environment ? (
-        <div className="shrink-0 border-b border-border/60 px-6 py-3">
+        <div className="shrink-0 border-b border-border/60 px-6 py-3 codex:mx-auto codex:w-full codex:max-w-(--settings-content-width) codex:border-b-0 codex:px-5 codex:pb-0 codex:sm:px-8">
           <SettingsRow
+            className="codex:border codex:border-border/70 codex:bg-card/70"
             title={gt`Import projects and their threads`}
             description={environment.label}
             control={

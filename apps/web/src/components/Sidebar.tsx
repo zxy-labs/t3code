@@ -4042,7 +4042,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           }
                           thread={thread}
                           variant={rowVariant}
-                          showsModelName={outline?.differences.model}
+                          showsModelName={outline?.differences.model ?? true}
                           lastInGroup={outline?.members.at(-1) === thread}
                           followsGroupDrag={outline !== undefined && outline === draggedOutline}
                           dragInGroup={
@@ -4150,6 +4150,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         projectByKey={projectByKey}
                         projectIconFallbacksByKey={projectIconFallbacksByKey}
                         projectDisplayNameByKey={projectDisplayNameByKey}
+                        providerEntriesByEnvironment={providerEntriesByEnvironment}
+                        serverConfigs={serverConfigs}
                         routeDraftId={routeDraftIdForRows}
                         layout={rowLayout}
                         onNavigateToDraft={navigateToDraft}

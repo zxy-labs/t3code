@@ -54,6 +54,7 @@ import {
   useToggleEnvironmentModelFavorite,
 } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
+import { useIsCodexTheme } from "../../hooks/useTheme";
 import { ensureLocalApi } from "../../localApi";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { cn } from "../../lib/utils";
@@ -235,7 +236,7 @@ function providerEnvironmentDetail(
 }
 
 const providerCardHeightClassName =
-  "@min-[48rem]/providers:h-[min(44rem,calc(100dvh-11rem))] @min-[48rem]/providers:min-h-[32rem]";
+  "@min-[48rem]/providers:h-[min(44rem,calc(100dvh-11rem))] @min-[48rem]/providers:min-h-[32rem] codex:@min-[48rem]/providers:h-[min(44rem,calc(100dvh-17rem))]";
 
 function ProviderSettingsPlaceholder({
   deviceTabs,
@@ -579,6 +580,7 @@ export function EnvironmentProviderSettings({
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const registry = useContext(RegistryContext);
+  const isCodexTheme = useIsCodexTheme();
   const settings = useEnvironmentSettings(environmentId);
   const managedPolicy = useManagedPolicy(environmentId);
   // A policy that allows no provider leaves nothing to add.
@@ -1043,8 +1045,14 @@ export function EnvironmentProviderSettings({
       <SettingsSection
         {...searchableSetting("providers")}
         variant="plain"
+        hideTitle={isCodexTheme}
         titleAction={
-          canAddProvider ? (
+          !canAddProvider ? null : isCodexTheme ? (
+            <Button size="sm" variant="outline" onClick={() => setIsAddInstanceDialogOpen(true)}>
+              <PlusIcon />
+              <T>Add provider</T>
+            </Button>
+          ) : (
             <SharedTooltipTrigger
               render={
                 <Button
@@ -1062,7 +1070,7 @@ export function EnvironmentProviderSettings({
                 </>
               }
             />
-          ) : null
+          )
         }
         headerAction={
           // The ghost button's padding would inset its label, so pull the text to the card edge.
@@ -1117,7 +1125,7 @@ export function EnvironmentProviderSettings({
             "overflow-hidden @min-[48rem]/providers:grid @min-[48rem]/providers:grid-cols-[17rem_minmax(0,1fr)]",
           )}
         >
-          <div className="border-b border-border/60 bg-muted/10 @min-[48rem]/providers:flex @min-[48rem]/providers:min-h-0 @min-[48rem]/providers:flex-col @min-[48rem]/providers:border-r @min-[48rem]/providers:border-b-0">
+          <div className="border-b border-border/60 bg-muted/10 codex:bg-sidebar/70 @min-[48rem]/providers:flex @min-[48rem]/providers:min-h-0 @min-[48rem]/providers:flex-col @min-[48rem]/providers:border-r @min-[48rem]/providers:border-b-0">
             <ScrollArea
               scrollFade
               chainVerticalScroll

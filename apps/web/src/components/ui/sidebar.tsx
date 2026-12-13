@@ -765,6 +765,7 @@ function SidebarInput({ className, ...props }: Omit<InputProps, "unstyled" | "va
     <Input
       className={cn(
         "[&_[data-slot=input]]:h-auto [&_[data-slot=input]]:p-0 [&_[data-slot=input]]:font-medium [&_[data-slot=input]]:text-sidebar-foreground [&_[data-slot=input]]:text-sm [&_[data-slot=input]]:leading-normal [&_[data-slot=input]]:placeholder:text-sidebar-muted-foreground",
+        "codex:[&_[data-slot=input]]:placeholder:text-sidebar-foreground",
         className,
       )}
       unstyled
@@ -899,6 +900,8 @@ const sidebarMenuButtonVariants = cva(
       },
       variant: {
         default: "font-medium text-sidebar-muted-foreground/80",
+        navigation:
+          "h-9 gap-2.5 rounded-lg px-2 font-medium text-sidebar-foreground [&>svg]:text-sidebar-foreground/90",
         outline: "bg-sidebar-control-surface ring-1 ring-sidebar-border",
       },
     },

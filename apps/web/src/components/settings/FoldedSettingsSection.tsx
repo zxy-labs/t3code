@@ -41,10 +41,10 @@ export function FoldedSettingsSection({
           <div className="space-y-2.5">
             <div
               data-settings-scroll-target
-              className="flex min-h-7 items-start justify-between gap-4 px-3 sm:px-4"
+              className="flex min-h-7 items-start justify-between gap-4 px-3 sm:px-4 codex:px-0 codex:sm:px-0 codex:[[data-provider-detail]_&]:px-4"
             >
               <h2>
-                <CollapsibleTrigger className="flex min-h-7 items-center gap-2 rounded-md text-sm font-normal text-foreground/70 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <CollapsibleTrigger className="flex min-h-7 items-center gap-2 rounded-md text-sm font-normal text-foreground/70 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring codex:text-base codex:font-semibold codex:text-foreground">
                   {title}
                   <ChevronRightIcon
                     aria-hidden

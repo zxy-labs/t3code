@@ -669,3 +669,8 @@ export function useTheme() {
     themeHalves: snapshot.themeHalves,
   } as const;
 }
+
+export function useIsCodexTheme(): boolean {
+  const { theme, themeHalves, resolvedTheme } = useTheme();
+  return resolveThemeHalf(theme, themeHalves, resolvedTheme) === CODEX_THEME.id;
+}

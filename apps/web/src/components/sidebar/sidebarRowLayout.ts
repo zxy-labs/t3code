@@ -20,8 +20,8 @@ const CODEX_SIDEBAR_ROW_DEFAULTS = {
     "time",
   ],
   middle: [],
-  bottom: [],
-  hidden: ["projectName", "branch:wide", "agents"],
+  bottom: ["agents"],
+  hidden: ["projectName", "branch:wide"],
 } as const;
 
 export function useSidebarRowLayoutDefaults() {

@@ -1267,6 +1267,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none codex:text-(length:--workspace-label-size)",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
         shouldRecede ? "font-normal" : "font-medium",
+        props.isActive && "codex:font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
@@ -1642,14 +1643,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           <span
             aria-hidden
+            data-sidebar-thread-model=""
             className={cn(
-              "pointer-events-none inline-flex items-center gap-1",
+              "pointer-events-none inline-flex items-center gap-1.5",
               props.showsModelName ? "min-w-0" : "shrink-0",
             )}
           >
             {providerIcon}
             {props.showsModelName ? (
-              <span className="truncate text-secondary-label text-xs">{modelLabel}</span>
+              <span className="truncate text-secondary-label text-xs codex:text-sidebar-muted-foreground codex:@max-2xs/thread-heading:hidden">
+                {modelLabel}
+              </span>
             ) : null}
           </span>
         );
@@ -1851,7 +1855,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 outline && skipOffscreenClassName,
                 multiline
                   ? "flex flex-col justify-center px-2.5 py-1.5"
-                  : "flex h-9 items-center gap-2.5 px-2.5 codex:h-8",
+                  : "flex h-9 items-center gap-2.5 px-2.5 codex:h-8 codex:@container/thread-heading",
                 // Lines titles up with the folder name, past its chevron and icon.
                 outline ? "ps-3" : inFolder && "ps-9",
               )}
@@ -1894,6 +1898,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             ) : multiline ? (
               titleLineItems
+            ) : props.showsModelName && shows("agents") ? (
+              <span
+                aria-hidden
+                data-sidebar-thread-model=""
+                className="pointer-events-none inline-flex max-w-[42%] min-w-0 items-center gap-1 text-secondary-label text-xs codex:text-sidebar-muted-foreground"
+              >
+                {providerIcon}
+                <span className="truncate codex:@max-2xs/thread-heading:hidden">{modelLabel}</span>
+              </span>
             ) : null}
             {pinIndicator}
             {hostPressureIcon}
@@ -2123,7 +2136,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             unstyled contents would overflow a fixed height onto the next card. */}
         <div
           className={cn(
-            "relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
+            "relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset) codex:px-3",
             titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
           )}
           style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
@@ -2138,7 +2151,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 the card. */}
             <div
               className={cn(
-                "flex min-w-0 flex-1 items-center gap-1.5 overflow-x-clip",
+                "flex min-w-0 flex-1 items-center gap-1.5 overflow-x-clip codex:@container/thread-heading",
                 LINE_BADGE_ROOM_CLASS_NAME,
               )}
             >

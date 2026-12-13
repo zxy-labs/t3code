@@ -16,7 +16,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, Var } from "gt-react";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, EllipsisIcon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -49,6 +49,7 @@ import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
+import { useIsCodexTheme } from "../../hooks/useTheme";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -92,6 +93,7 @@ export const ChatHeader = memo(function ChatHeader({
   onFindInThread,
 }: ChatHeaderProps) {
   const gt = useGT();
+  const isCodexTheme = useIsCodexTheme();
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const activeProjectName = activeProject
@@ -168,6 +170,7 @@ export const ChatHeader = memo(function ChatHeader({
     // Title, font and rename changes resize the breadcrumb text without resizing the list, so it re-measures.
     activeProjectName,
     activeThreadTitle,
+    isCodexTheme,
     parentThreadLink,
     interfaceFont,
     isRenamingTitle,
@@ -269,45 +272,55 @@ export const ChatHeader = memo(function ChatHeader({
       closeRename();
     }
   };
+  const projectAction = activeProject ? (
+    <SharedTooltipTrigger
+      render={
+        <button
+          type="button"
+          aria-label={gt`New thread in ${{ project: activeProjectName }}`}
+          onClick={onNewThreadInProject}
+          className="inline-flex min-w-0 max-w-full codex:shrink-0 codex:max-w-[clamp(35%,10em,50%)] codex:font-normal cursor-pointer items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        />
+      }
+      label={
+        <>
+          <T>
+            New thread in <Var>{activeProjectName}</Var>
+          </T>
+        </>
+      }
+    >
+      {isCodexTheme ? (
+        <WorkspaceBreadcrumbText>{activeProjectName}</WorkspaceBreadcrumbText>
+      ) : (
+        <>
+          <ProjectFavicon project={activeProject} className="size-3.5" />
+          <MiddleTruncate
+            data-slot="workspace-breadcrumb-text"
+            value={activeProjectName ?? ""}
+            showTitle={false}
+            variant="cap-aligned"
+          />
+        </>
+      )}
+    </SharedTooltipTrigger>
+  ) : null;
   return (
     <div
       ref={breadcrumbContainerRef}
-      className={cn("flex min-w-0 flex-1 items-center gap-2", rightPanelOpen ? "pr-10" : "pr-24")}
+      className={cn(
+        "flex min-w-0 flex-1 items-center gap-2",
+        rightPanelOpen ? "pr-10" : "pr-24 codex:max-sm:pr-28",
+      )}
       onContextMenu={handleHeaderContextMenu}
     >
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
         className="flex-1 overflow-clip [overflow-clip-margin:2px] codex:[&>ol]:gap-2 codex:[&>ol]:text-(length:--workspace-label-size)"
       >
-        {activeProject ? (
+        {projectAction && !isCodexTheme ? (
           <>
-            <WorkspaceBreadcrumbItem className="shrink">
-              <SharedTooltipTrigger
-                render={
-                  <button
-                    type="button"
-                    aria-label={gt`New thread in ${{ project: activeProjectName }}`}
-                    onClick={onNewThreadInProject}
-                    className="inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  />
-                }
-                label={
-                  <>
-                    <T>
-                      New thread in <Var>{activeProjectName}</Var>
-                    </T>
-                  </>
-                }
-              >
-                <ProjectFavicon project={activeProject} className="size-3.5" />
-                <MiddleTruncate
-                  data-slot="workspace-breadcrumb-text"
-                  value={activeProjectName ?? ""}
-                  showTitle={false}
-                  variant="cap-aligned"
-                />
-              </SharedTooltipTrigger>
-            </WorkspaceBreadcrumbItem>
+            <WorkspaceBreadcrumbItem className="shrink">{projectAction}</WorkspaceBreadcrumbItem>
             <WorkspaceBreadcrumbSeparator>
               <WorkspaceBreadcrumbText>/</WorkspaceBreadcrumbText>
             </WorkspaceBreadcrumbSeparator>
@@ -345,7 +358,29 @@ export const ChatHeader = memo(function ChatHeader({
             </WorkspaceBreadcrumbSeparator>
           </>
         ) : null}
-        <WorkspaceBreadcrumbItem current className="min-w-10 flex-1">
+        <WorkspaceBreadcrumbItem
+          current
+          className="min-w-10 flex-1 codex:gap-2 codex:@max-sm/chat-titlebar:gap-1.5"
+        >
+          {isCodexTheme && renamingTitle === null ? (
+            <>
+              <SharedTooltipTrigger
+                render={
+                  <h2
+                    className="min-w-0 font-semibold @max-sm/chat-titlebar:min-w-6 [-webkit-app-region:no-drag]"
+                    dir={textDirection(activeThreadTitle)}
+                    onDoubleClick={
+                      isServerThread && canOperateThread ? handleTitleDoubleClick : undefined
+                    }
+                  />
+                }
+                label={activeThreadTitle}
+              >
+                <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
+              </SharedTooltipTrigger>
+              {projectAction}
+            </>
+          ) : null}
           {renamingTitle !== null ? (
             <input
               autoFocus
@@ -377,21 +412,31 @@ export const ChatHeader = memo(function ChatHeader({
                   aria-haspopup="menu"
                   onClick={openMenuFromTitle}
                   onDoubleClick={canOperateThread ? handleTitleDoubleClick : undefined}
-                  className="group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left codex:size-7 codex:shrink-0 codex:justify-center codex:rounded-lg codex:text-muted-foreground codex:hover:bg-accent codex:hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 />
               }
-              label={activeThreadTitle}
+              label={
+                isCodexTheme
+                  ? gt`Thread actions for ${{ title: activeThreadTitle }}`
+                  : activeThreadTitle
+              }
             >
-              <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
-                <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
-              </h2>
-              <ChevronDownIcon
-                aria-hidden
-                data-thread-title-chevron
-                className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
-              />
+              {isCodexTheme ? (
+                <EllipsisIcon aria-hidden className="size-4" />
+              ) : (
+                <>
+                  <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
+                    <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
+                  </h2>
+                  <ChevronDownIcon
+                    aria-hidden
+                    data-thread-title-chevron
+                    className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
+                  />
+                </>
+              )}
             </SharedTooltipTrigger>
-          ) : (
+          ) : isCodexTheme ? null : (
             <SharedTooltipTrigger
               render={
                 <h2

@@ -576,7 +576,7 @@ export function IssuesPage() {
       refreshing={list.isPending}
     />
   ) : everyProjectHidden ? (
-    <Empty>
+    <Empty size="compact">
       <EmptyMedia variant="icon">
         <IssueGlyph.issue />
       </EmptyMedia>
@@ -592,7 +592,7 @@ export function IssuesPage() {
       </EmptyContent>
     </Empty>
   ) : groups.length === 0 ? (
-    <Empty>
+    <Empty size="compact">
       <EmptyMedia variant="icon">
         <IssueGlyph.issue />
       </EmptyMedia>
@@ -624,10 +624,10 @@ export function IssuesPage() {
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
         return (
           <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
-            <h2 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium text-muted-foreground">
+            <h2 className="flex min-w-0 items-center gap-2 px-3 pb-2 text-sm font-medium whitespace-nowrap text-foreground">
               <presentation.Icon aria-hidden className="size-3.5 shrink-0" />
               <span className="shrink-0">{presentation.providerName}</span>
-              <span className="min-w-0 truncate font-normal">
+              <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
                 {presentation.providerName.toLowerCase() !== group.tracker.host
                   ? `· ${group.tracker.host} `
                   : null}
@@ -642,7 +642,7 @@ export function IssuesPage() {
               </span>
             </h2>
             {!group.tracker.configured ? (
-              <p className="px-3 text-sm text-muted-foreground">
+              <p className="rounded-lg bg-muted/40 px-3 py-4 text-sm text-muted-foreground">
                 {group.tracker.detail === null
                   ? gt`This tracker cannot be read right now.`
                   : issueTrackerDetailText(group.tracker.detail, resolve)}
@@ -657,7 +657,7 @@ export function IssuesPage() {
               </p>
             ))}
             {group.tracker.configured && group.rows.length === 0 && group.errors.length === 0 ? (
-              <p className="px-3 text-sm text-muted-foreground">
+              <p className="rounded-lg bg-muted/40 px-3 py-4 text-sm text-muted-foreground">
                 {debouncedQuery ? (
                   <T>Nothing matches that.</T>
                 ) : (
@@ -725,13 +725,6 @@ export function IssuesPage() {
             reserveNativeControls={!rightPanelState.isOpen}
             className="relative bg-background"
           >
-            <WorkspaceBreadcrumb ariaLabel={gt`Issues breadcrumb`}>
-              <WorkspaceBreadcrumbItem current>
-                <h1 className="truncate">
-                  <T context="page title, list of issues">Issues</T>
-                </h1>
-              </WorkspaceBreadcrumbItem>
-            </WorkspaceBreadcrumb>
             <div className="min-w-0 flex-1" />
             <div
               className="flex items-center gap-1 [-webkit-app-region:no-drag]"
@@ -758,9 +751,27 @@ export function IssuesPage() {
           </WorkspacePageHeader>
 
           <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
-            <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="min-w-0 basis-full @lg/issue-list:min-w-48 @lg/issue-list:basis-0 @lg/issue-list:flex-1">
+            <WorkspacePageContainer width="wide" className="min-h-full gap-5">
+              <div className="flex items-center justify-between gap-3">
+                <WorkspaceBreadcrumb ariaLabel={gt`Issues breadcrumb`}>
+                  <WorkspaceBreadcrumbItem current>
+                    <h1 className="truncate text-2xl font-semibold tracking-tight">
+                      <T context="page title, list of issues">Issues</T>
+                    </h1>
+                  </WorkspaceBreadcrumbItem>
+                </WorkspaceBreadcrumb>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={gt`Refresh issues`}
+                  onClick={list.refresh}
+                  disabled={list.isPending}
+                >
+                  <RefreshIcon size="md" refreshing={list.isPending} />
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-5">
+                <div className="min-w-0 basis-full @2xl/issue-list:min-w-48 @2xl/issue-list:basis-0 @2xl/issue-list:flex-1">
                   <PullRequestSearchInput
                     value={search.q ?? ""}
                     label={gt`Search issues`}
@@ -825,15 +836,6 @@ export function IssuesPage() {
                     onChange={(host) => updateSearch({ host: host || undefined })}
                   />
                 ) : null}
-                <Button
-                  size="icon"
-                  variant="outline"
-                  aria-label={gt`Refresh issues`}
-                  onClick={list.refresh}
-                  disabled={list.isPending}
-                >
-                  <RefreshIcon size="md" refreshing={list.isPending} />
-                </Button>
               </div>
               {listBody}
             </WorkspacePageContainer>
